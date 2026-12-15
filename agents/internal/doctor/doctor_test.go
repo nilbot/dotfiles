@@ -3,6 +3,7 @@ package doctor
 import (
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -116,6 +117,22 @@ func TestSkillsReportsMissingCustomizedAndPresent(t *testing.T) {
 		}
 	})
 
+	t.Run("outdated", func(t *testing.T) {
+		v090Bytes, err := exec.Command("git", "-C", filepath.Join("..", "..", ".."), "show", "v0.9.0:agents/internal/scaffold/assets/skills/writing-for-humans/SKILL.md").Output()
+		if err != nil {
+			t.Skipf("v0.9.0 tag not reachable: %v", err)
+		}
+		root := t.TempDir()
+		writeJSON(t, filepath.Join(root, ".agents", "skills", "writing-for-humans", "SKILL.md"), string(v090Bytes))
+		got := findCheck(t, checkSkills(root), "scaffold:skill-writing-for-humans")
+		if got.Status != Warn {
+			t.Fatalf("outdated skill = %q (%s), want Warn", got.Status, got.Detail)
+		}
+		if !strings.Contains(got.Remedy, "agents init --update-skills") {
+			t.Errorf("remedy = %q, want it to name `agents init --update-skills`", got.Remedy)
+		}
+	})
+
 	t.Run("customized", func(t *testing.T) {
 		root := t.TempDir()
 		edited := names[0]
@@ -132,6 +149,36 @@ func TestSkillsReportsMissingCustomizedAndPresent(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestCheckDomainAndGlossary(t *testing.T) {
+	// New layout with docs/AGENTS.md and GLOSSARY.md -> both OK.
+	newLayout := t.TempDir()
+	writeFixture(t, filepath.Join(newLayout, "docs", "AGENTS.md"), "# doc standard\n")
+	writeFixture(t, filepath.Join(newLayout, "GLOSSARY.md"), "# glossary\n")
+	if got := checkDomain(newLayout); got.Status != OK {
+		t.Errorf("new layout checkDomain = %q (%s), want OK", got.Status, got.Detail)
+	}
+	if got := checkGlossary(newLayout); got.Status != OK {
+		t.Errorf("new layout checkGlossary = %q (%s), want OK", got.Status, got.Detail)
+	}
+
+	// New layout missing GLOSSARY.md -> Warn.
+	missingGlossary := t.TempDir()
+	writeFixture(t, filepath.Join(missingGlossary, "docs", "AGENTS.md"), "# doc standard\n")
+	if got := checkGlossary(missingGlossary); got.Status != Warn {
+		t.Errorf("missing glossary on new layout = %q (%s), want Warn", got.Status, got.Detail)
+	}
+
+	// Legacy layout with .agents/AGENTS.md and no GLOSSARY.md -> both OK.
+	legacy := t.TempDir()
+	writeFixture(t, filepath.Join(legacy, ".agents", "AGENTS.md"), "# legacy\n")
+	if got := checkDomain(legacy); got.Status != OK {
+		t.Errorf("legacy checkDomain = %q (%s), want OK", got.Status, got.Detail)
+	}
+	if got := checkGlossary(legacy); got.Status != OK {
+		t.Errorf("legacy checkGlossary = %q (%s), want OK", got.Status, got.Detail)
+	}
 }
 
 // The rendered report carries a status and a name per check, and the caller

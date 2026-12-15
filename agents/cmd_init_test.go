@@ -30,8 +30,16 @@ func TestInitScaffoldsWiresAndReportsTrust(t *testing.T) {
 	// with no entries to write there is nothing for init to put in them, and a
 	// fresh repository with no .claude/settings.json is the correct state.
 	for _, rel := range []string{
-		".agents/skills", "CLAUDE.md", "AGENTS.md",
-		"docs/design", "docs/plans", "docs/journal", "docs/qna",
+		".agents/skills", "CLAUDE.md", "AGENTS.md", "DESIGN.md", "GLOSSARY.md",
+		"docs/README.md", "docs/AGENTS.md", "docs/CLAUDE.md",
+		"docs/decisions/README.md", "docs/decisions/AGENTS.md", "docs/decisions/CLAUDE.md",
+		"docs/decisions/proposed/AGENTS.md", "docs/decisions/proposed/CLAUDE.md",
+		"docs/decisions/implemented/AGENTS.md", "docs/decisions/implemented/CLAUDE.md",
+		"docs/decisions/rejected/AGENTS.md", "docs/decisions/rejected/CLAUDE.md",
+		"docs/decisions/archived/AGENTS.md", "docs/decisions/archived/CLAUDE.md",
+		"docs/decisions/archived/manifest.json",
+		"docs/traces/AGENTS.md", "docs/traces/CLAUDE.md",
+		"docs/traces/sessions/.gitkeep", "docs/traces/plans/.gitkeep", "docs/traces/experiments/.gitkeep",
 		".claude/skills",
 	} {
 		if _, err := os.Lstat(filepath.Join(root, rel)); err != nil {
@@ -152,6 +160,54 @@ func TestInitLeavesARepositoryThatCanCommit(t *testing.T) {
 	}
 	if s := git(t, root, "status", "--porcelain"); strings.TrimSpace(s) != "" {
 		t.Errorf("init left uncommittable residue:\n%s", s)
+	}
+}
+
+func TestInitUpdateSkillsUpdatesPriorAndPreservesCustom(t *testing.T) {
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	repoRoot := task18RepoRoot(t)
+	v090WritingForHumans, err := exec.Command("git", "-C", repoRoot, "show", "v0.9.0:agents/internal/scaffold/assets/skills/writing-for-humans/SKILL.md").Output()
+	if err != nil {
+		t.Skipf("v0.9.0 tag not reachable from %s: %v", repoRoot, err)
+	}
+
+	root := newRepo(t)
+	t.Chdir(root)
+
+	wfhPath := filepath.Join(root, ".agents", "skills", "writing-for-humans", "SKILL.md")
+	if err := os.MkdirAll(filepath.Dir(wfhPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(wfhPath, v090WritingForHumans, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	customPath := filepath.Join(root, ".agents", "skills", "reviewing-with-a-team", "SKILL.md")
+	if err := os.MkdirAll(filepath.Dir(customPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	const customBody = "# custom repo reviewing skill\n"
+	if err := os.WriteFile(customPath, []byte(customBody), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var out bytes.Buffer
+	if code := runInit([]string{"--update-skills"}, &out); code != 1 {
+		t.Fatalf("exit = %d, want 1 (advisory); output:\n%s", code, out.String())
+	}
+
+	gotWFH, _ := os.ReadFile(wfhPath)
+	if string(gotWFH) == string(v090WritingForHumans) {
+		t.Errorf("writing-for-humans was not updated from v0.9.0")
+	}
+	gotCustom, _ := os.ReadFile(customPath)
+	if string(gotCustom) != customBody {
+		t.Errorf("customized skill was overwritten: got %q, want %q", gotCustom, customBody)
+	}
+	if !strings.Contains(out.String(), "skill writing-for-humans: updated") {
+		t.Errorf("expected update notice in output:\n%s", out.String())
+	}
+	if !strings.Contains(out.String(), "skill reviewing-with-a-team: preserved") {
+		t.Errorf("expected preserved notice in output:\n%s", out.String())
 	}
 }
 

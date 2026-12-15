@@ -1,8 +1,9 @@
 # Global instructions
 
 Tracked at `global/AGENTS.md` in the dotfiles checkout and symlinked to
-`~/.dsh/AGENTS.md`, `~/.claude/CLAUDE.md`, and `~/.codex/AGENTS.md`, so it loads
-in **every session in every repository, under every harness**.
+`~/.dsh/AGENTS.md`, `~/.gemini/AGENTS.md`, `~/.claude/CLAUDE.md`, and
+`~/.codex/AGENTS.md`, so it loads in **every session in every repository, under
+every harness**.
 
 Everything here applies to every harness. A rule that only one harness needs
 belongs in that harness's own file instead, not in this one — a shared file that
@@ -49,22 +50,89 @@ to wave the check through.
 ## Recording what you learn
 
 Knowledge about a codebase is documentation: plain markdown in the repository,
-committed like anything else. Two stores, unless a repository's own `AGENTS.md`
-names different ones — `docs/qna/` indexed by topic, `docs/journal/` by date.
+committed like anything else. Follow the repository's own `AGENTS.md` placement
+table when it defines one (defaulting to decision records for lasting rationale,
+traces for chronological evidence, `DESIGN.md` for architecture as built, and
+`GLOSSARY.md` for domain vocabulary — or `docs/qna/` and `docs/journal/` in
+repositories using those stores).
 
 Write when **the human says so** — "save that", "good to know" — or when the
 work **hits something**: a bug understood, a run collapsed, an approach
-abandoned. Write it then, not at session end; a session ending is not evidence
-that anything happened.
+abandoned, or a domain term settled. Write it then, not at session end; a
+session ending is not evidence that anything happened.
 
-Read before you assert. Grepping `docs/qna/` for a distinctive noun costs a
-second and catches the case where the repository already recorded the correction
-you are about to contradict.
+Read before you assert. Grepping the repository's docs for a distinctive noun
+costs a second and catches the case where the repository already recorded the
+correction you are about to contradict.
 
 Subagents inherit this file and measurably do not act on it. If you dispatch
 them, the recording is yours to do from their reports.
 
-The `recording-what-you-learn` skill has the shape and the reasoning.
+The `recording-what-you-learn` skill has the routing, shape, and reasoning.
+
+## Engineering discipline
+
+### Align before building
+
+When a task carries open design decisions that the codebase cannot settle, stop
+before editing and resolve them first.
+
+- **Facts are your job; decisions are the human's.** Look up every fact you can
+  from files, logs, git history, or tools before asking — dispatch a fresh-context
+  subagent when exploration would clutter the session.
+- **Ask the unblocked frontier in one round.** Group every decision whose
+  prerequisites are already settled into numbered questions, each with your
+  recommended default so "yes" accepts it. Use the harness's interactive question
+  or plan tool when available.
+- **Keep domain language sharp.** Check `GLOSSARY.md` and `DESIGN.md` when
+  present. Clarify overloaded terms instead of inventing synonyms, and update
+  `GLOSSARY.md` inline as domain terms settle. When an unspecified edge case or
+  taste call surfaces mid-implementation, ask before shipping or list it
+  explicitly as a deviation to accept or reject.
+
+### Reproduce before fixing
+
+For a bug or performance regression, build a tight reproduction loop that fails
+on this exact bug before proposing a fix. Minimize the repro, form a hypothesis,
+instrument if needed, apply the fix, confirm the repro passes, and leave a
+regression test behind. Redact secrets (`<REDACTED>`) in any command output or
+captured artifact you quote.
+
+### Test at seams, in vertical slices
+
+- **Test behavior through public interfaces or contracts (seams)**, never private
+  internals. Confirm non-obvious seams before writing a suite.
+- **Work in vertical slices**: one failing test, minimal implementation to pass
+  it, then the next slice. Keep refactoring separate from getting a test green.
+- **Use independent ground truth.** Expected values and boundary mocks must come
+  from the contract, spec, a known literal, or a recorded response — never
+  recomputed with the same logic the code under test uses.
+- **Prefer deep modules** — substantial behavior behind a small, testable
+  interface at a clean seam — over shallow pass-through wrappers and speculative
+  abstractions.
+
+### Review with fresh context
+
+Before closing a non-trivial code change, review the diff on two separate axes
+— **Spec** (missing requirements, scope creep, wrong behavior) and **Standards**
+(documented repo standards plus structural smells where standards do not override
+them) — using parallel fresh-context subagents when the harness supports them,
+and report both axes separately. For user-facing UI changes, verify the rendered
+result directly (browser check or screenshots) instead of relying on unit tests
+alone.
+
+For the full two-axis diff review protocol, and for independent 3-lens review of
+designs, plans, decision records, or migrations, load the `reviewing-with-a-team`
+skill.
+
+### Prefer mechanical checks over prose rules
+
+When a recurring mistake is mechanical — a banned API, an import boundary, a
+broken doc link, a word budget, a schema check — propose or build a deterministic
+check (test, linter rule, hook, or CI gate) instead of adding another prose rule
+to `AGENTS.md`. Reserve instruction files for judgment calls, keep one home per
+fact, and respect a repository's documentation layout and word budgets when it
+defines them.
 
 ## Write so the reader can decode it
 
@@ -103,7 +171,10 @@ stand on its own.
 The test is not "is it accurate" but "can someone who was not here act on it?" —
 including the next session of you, with only the repository in front of it.
 
-## Multi-line commit messages
+For durable documents (decision records, plans, specs, design docs), load the
+`writing-for-humans` skill before drafting or shipping.
+
+## Multi-line commit messages and pull requests
 
 Use a quoted heredoc, so backticks and `$` in the body reach Git unexpanded:
 
@@ -115,3 +186,8 @@ Detail about what changed and why.
 EOF
 )"
 ```
+
+Structure a PR body around three items: the smallest concrete summary (diagram,
+table, or snippet) that makes the change clear, before/after evidence that it
+works, and a merge-risk call (easily reversible vs. one-way door such as schema,
+data, or contract changes, plus blast radius).

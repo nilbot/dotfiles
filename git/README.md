@@ -2,9 +2,9 @@
 
 How the global Git hook chain is installed and how to check it. Moved here from
 the global instruction file, now `global/AGENTS.md`: that file is symlinked to
-`~/.dsh/AGENTS.md`, `~/.claude/CLAUDE.md`, and `~/.codex/AGENTS.md`, so it loads
-into every session in every repository, where install-time instructions cost
-context on every turn and are never acted on.
+`~/.dsh/AGENTS.md`, `~/.gemini/AGENTS.md`, `~/.claude/CLAUDE.md`, and
+`~/.codex/AGENTS.md`, so it loads into every session in every repository, where
+install-time instructions cost context on every turn and are never acted on.
 
 The rule that file still carries — no AI attribution in anything that lands in a
 repository — stays there, because a session does act on it.
@@ -149,7 +149,7 @@ rule is enforced by reading it, which is why it lives in `global/AGENTS.md`.
 
 | Path | What it is |
 |---|---|
-| `global/AGENTS.md` | the tracked global instruction file, symlinked to `~/.dsh/AGENTS.md`, `~/.claude/CLAUDE.md`, and `~/.codex/AGENTS.md` |
+| `global/AGENTS.md` | the tracked global instruction file, symlinked to `~/.dsh/AGENTS.md`, `~/.gemini/AGENTS.md`, `~/.claude/CLAUDE.md`, and `~/.codex/AGENTS.md` |
 | `bootstrap.d/links.manifest` | declares that symlink, and every other managed path |
 | `~/.config/agents/hooks.d/` | the chain `core.hooksPath` names: `chain.env`, and the four generated entries git runs. Machine-owned, so a moved or deleted checkout cannot switch the guard off |
 | `git/install-hooks.sh` | ownership-checking installer |

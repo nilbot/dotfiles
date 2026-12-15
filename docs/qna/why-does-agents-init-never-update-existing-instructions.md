@@ -114,3 +114,20 @@ One thing §2 does not say, and now needs to: `agents wire` has changed directio
 It *removes* this tool's hook entries rather than writing them, so a repository
 configured by the old binary gets its retired entries stripped rather than
 refreshed.
+
+## Follow-up, 2026-12-15
+
+**Instruction files remain write-once (`writeIfAbsent`); bundled skills gained safe opt-in updates.**
+`agents init [--local] [--update-skills]` now scaffolds the `ledgerly`-style
+layout (`DESIGN.md`, `GLOSSARY.md`, `docs/AGENTS.md`, `docs/decisions/`,
+`docs/traces/`, and relative `CLAUDE.md -> AGENTS.md` symlinks) plus three
+bundled skills (`recording-what-you-learn`, `writing-for-humans`, and
+`reviewing-with-a-team`).
+
+Existing instruction files (`AGENTS.md`, `docs/AGENTS.md`, `.agents/AGENTS.md`)
+are still never overwritten. With `--update-skills`, `agents init` compares each
+installed bundled skill's SHA-256 against embedded `priorDigests` (such as the
+`v0.9.0` digests) and refreshes only unmodified older bundled skills while
+preserving any repository customization untouched. `agents doctor` reports
+unmodified older skills as `warn` with `agents init --update-skills` as the
+remedy.

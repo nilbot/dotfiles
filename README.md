@@ -83,9 +83,9 @@ pre-commit guard. It does **not** manage knowledge — that half was retired on
 by instruction rather than by a command.
 The design that established this was deleted 2026-10-12.
 
-Repositories follow a **Two-Tier Agent Context** structure:
-- **Tier 1 (Root Router)**: Standardized, lightweight `AGENTS.md` (with `CLAUDE.md -> AGENTS.md` symlink) serving as the entrypoint bootstrap router pointing to durable docs and domain rules.
-- **Tier 2 (Domain Context & Durable Knowledge)**: Repository-specific domain guidelines in `.agents/AGENTS.md`, executable skills in `.agents/skills/`, and durable project knowledge organized in a **4-store layout** under `docs/` (`design/`, `plans/`, `journal/`, `qna/`).
+Repositories initialized by `agents init` follow a **ledgerly-style layout** with a root `GLOSSARY.md` and `DESIGN.md`:
+- **Root entry points**: `AGENTS.md` (with `CLAUDE.md -> AGENTS.md` symlink), `DESIGN.md` (architecture as built), and `GLOSSARY.md` (canonical domain terms and `_Avoid_` synonyms, zero implementation details).
+- **Shared docs & workflows**: `docs/AGENTS.md` (one home per fact, writing rules, budgets), `docs/decisions/` (proposed, implemented, rejected, archived), `docs/traces/` (sessions, plans, experiments), and executable skills in `.agents/skills/`. Note: this `dotfiles` checkout itself still uses the legacy `docs/{design,plans,journal,qna}` layout until migrated separately.
 
 `agents help <command>` explains any command in full, and `agents help` omits `githook`, which only a chain entry invokes. When to write something
 down is in `.agents/skills/recording-what-you-learn/`.
@@ -103,7 +103,7 @@ agents help --render=markdown
 | Command | What |
 |---|---|
 | `agents help` | print the listing, or one command's page |
-| `agents init` | create .agents/, the doc stores, the bundled skills, and the wiring |
+| `agents init` | create .agents/, docs/, GLOSSARY.md, DESIGN.md, and wiring |
 | `agents wire` | remove this tool's entries from harness configs |
 | `agents doctor` | report wiring, trust, and scaffold state |
 | `agents version` | print binary version and build provenance |

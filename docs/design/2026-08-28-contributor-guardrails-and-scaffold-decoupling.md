@@ -9,6 +9,10 @@ exit codes) and Knowledge is Documentation, which it also rested on, were delete
 on 2026-10-12.  
 **Reads against:** [`docs/qna/why-does-agents-init-never-update-existing-instructions.md`](../qna/why-does-agents-init-never-update-existing-instructions.md)
 
+> **Amended 2026-12-15:** `DefaultAgentsMD` now scaffolds the `ledgerly` + `GLOSSARY.md` layout
+> (`DESIGN.md`, `GLOSSARY.md`, `docs/AGENTS.md`, `docs/decisions/`, `docs/traces/`) while keeping
+> the contributor-safe `DoctorInstruction` guardrail. See [the implementation plan](../plans/2026-12-15-ledgerly-scaffold-and-global-agents-plan.md).
+
 ---
 
 ## 1. Executive Summary & Problem Formulation
