@@ -41,7 +41,7 @@ and its exit code is not a convergence claim** — the verify phase reports and
 returns nil by design, so `apply` exits 0 while verify reports failures on Debian. Those failures, plus the two standing gaps — `plan` exits 2 for
 `workstation` on a machine lacking Homebrew or fish, and Linux has no managed
 nerd font — are recorded with the rest in
-[spec 2](docs/design/2026-08-07-spec-2-dotfiles-hygiene.md#known-gaps-2026-08-11),
+[spec 2](docs/decisions/implemented/process/2026-08-07-spec-2-dotfiles-hygiene.md#known-gaps-2026-08-11),
 which is the authority. This paragraph is a summary of it and will go stale
 first.
 
@@ -85,10 +85,9 @@ The design that established this was deleted 2026-10-12.
 
 Repositories initialized by `agents init` follow a **ledgerly-style layout** with a root `GLOSSARY.md` and `DESIGN.md`:
 - **Root entry points**: `AGENTS.md` (with `CLAUDE.md -> AGENTS.md` symlink), `DESIGN.md` (architecture as built), and `GLOSSARY.md` (canonical domain terms and `_Avoid_` synonyms, zero implementation details).
-- **Shared docs & workflows**: `docs/AGENTS.md` (one home per fact, writing rules, budgets), `docs/decisions/` (proposed, implemented, rejected, archived), `docs/traces/` (sessions, plans, experiments), and executable skills in `.agents/skills/`. Note: this `dotfiles` checkout itself still uses the legacy `docs/{design,plans,journal,qna}` layout until migrated separately.
+- **Shared docs & workflows**: `docs/AGENTS.md` (one home per fact, writing rules, budgets), `docs/decisions/` (proposed, implemented, rejected, archived), `docs/traces/` (sessions, plans, experiments), and three bundled skills (`recording-what-you-learn`, `writing-for-humans`, `reviewing-with-a-team`) in `.agents/skills/` (kept fresh via `agents init --update-skills` without touching repo customizations).
 
-`agents help <command>` explains any command in full, and `agents help` omits `githook`, which only a chain entry invokes. When to write something
-down is in `.agents/skills/recording-what-you-learn/`.
+`agents help <command>` explains any command in full, and `agents help` omits `githook`, which only a chain entry invokes. Recording, document structure, and fresh-context review rules live in `.agents/skills/recording-what-you-learn/`, `.agents/skills/writing-for-humans/`, and `.agents/skills/reviewing-with-a-team/`.
 
 The prose here is hand-written because knowing *when* to reach for a command is
 judgment. Only the table between the markers is derived, and it comes from the
@@ -111,15 +110,11 @@ agents help --render=markdown
 | `agents githook` | run one Git hook for the chain entry that invoked it |
 <!-- END GENERATED -->
 
-A **harness** is an AI coding tool whose config file this repository edits —
-Claude Code, Codex, Antigravity. `wire` is the command that reconciles those
-files.
+A **harness** is an AI coding runtime. Repository wiring (`agents wire`) reconciles Claude Code, Codex, and Antigravity configs, while `bootstrap.d/links.manifest` symlinks `global/AGENTS.md` to DSH, Antigravity, Claude Code, and Codex.
 
 ## Development & Contributing
 
-- **Branch Protection & Pull Requests**: Direct pushes to `master` are prohibited by GitHub Rulesets. All contributions, features, and documentation fixes must be developed on dedicated branches and merged via Pull Requests.
-- **Verification Gate**: Pull Requests must pass the required CI verification workflow (`gate` job) before merging.
-- **Documentation Invariant**: Whenever an `agents` CLI command, subcommand, or flag is added, changed, or retired, `agents/README.md`, `README.md`, help texts (`agents help`), and `docs/` must be updated in the same change set.
+Direct pushes to `master` are prohibited by GitHub Rulesets; changes land on feature branches via Pull Requests after passing the `gate` CI job. Standing repository orders and the CLI documentation invariant live in [AGENTS.md](AGENTS.md).
 
 ## Layout
 
@@ -127,10 +122,12 @@ files.
 |---|---|
 | `bootstrap`, `bootstrap.d/` | the provisioner: shim, phases, `links.manifest`, `Brewfile` |
 | `agents/` | the `agents` binary — repository scaffold, harness wiring, the git hook dispatcher, and the pre-commit guard |
-| `AGENTS.md`, `CLAUDE.md` | Tier 1 canonical root router and harness compatibility symlink |
-| `.agents/` | Tier 2 repository engineering guidelines (`.agents/AGENTS.md`), bundled skills (`.agents/skills/`), and Antigravity's wiring config (`.agents/hooks.json`) |
+| `global/` | `global/AGENTS.md`, symlinked to `~/.dsh/AGENTS.md`, `~/.gemini/AGENTS.md`, `~/.claude/CLAUDE.md`, and `~/.codex/AGENTS.md` |
+| `AGENTS.md`, `CLAUDE.md`, `DESIGN.md`, `GLOSSARY.md` | repository standing orders and compatibility symlink, architecture as built, and canonical domain glossary |
+| `.agents/` | executable workflows bundled for coding agents (`.agents/skills/`) |
 | `fish/`, `tmux/`, `macOS/`, `starship.toml` | tracked configuration, reconciled by `bootstrap.d/links.manifest` |
 | `git/` | partly the manifest's (`gitignore_global`, the local template) and partly `install-hooks.sh`'s: `~/.gitattributes` and `core.hooksPath` are the installer's, not the manifest's |
-| `docs/` | 4-store layout: `design/` living specs, `plans/` implementation plans, `journal/` dated records, `qna/` answers by question |
+| `script/`, `template/` | release packaging and Homebrew tap-sync scripts, plus the reusable CI verification gate template (`template/ci/`) |
+| `docs/` | shared documentation: `AGENTS.md` standard, `decisions/` rationale, `traces/` plans and experiments, and `qna/` empirical answers |
 
-Start with [the spec index](docs/design/README.md).
+Start with [the documentation index](docs/README.md).

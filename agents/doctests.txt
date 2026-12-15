@@ -52,6 +52,7 @@ TestLivingDocumentsNameOnlyResolvablePaths
 # --- the skill this tool installs ---
 TestInstalledSkillMatchesTheBinary
 TestInstalledSkillNamesNoDeletedCommand
+TestDotfilesSkillsMatchEmbeddedAssets
 
 # --- the check command's contract, which the README documents ---
 TestDoctorCommandExitContract

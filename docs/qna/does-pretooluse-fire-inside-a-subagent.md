@@ -41,8 +41,8 @@ parent: cwd, effort, hook_event_name, permission_mode, prompt_id, session_id,
 child:  ... the same ten, plus agent_id, agent_type
 ```
 
-Fixtures: [`cc-pretooluse-parent.json`](../design/fixtures/2026-08-07-claude-code-hook-payloads/cc-pretooluse-parent.json)
-and [`cc-pretooluse-subagent.json`](../design/fixtures/2026-08-07-claude-code-hook-payloads/cc-pretooluse-subagent.json).
+Fixtures: [`cc-pretooluse-parent.json`](../traces/experiments/2026-08-07-hook-payload-fixtures/2026-08-07-claude-code-hook-payloads/cc-pretooluse-parent.json)
+and [`cc-pretooluse-subagent.json`](../traces/experiments/2026-08-07-hook-payload-fixtures/2026-08-07-claude-code-hook-payloads/cc-pretooluse-subagent.json).
 
 ## Context
 

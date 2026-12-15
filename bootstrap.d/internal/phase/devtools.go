@@ -8,7 +8,7 @@ import "path/filepath"
 // It does NOT build agents. The binary comes from the tap, through the Brewfile
 // the packages phase has already run, so one owner installs it and one path
 // names it. That is the fix for the leak
-// docs/design/2026-09-20-agents-and-bootstrap-boundary.md §4a recorded: this
+// docs/decisions/implemented/architecture/2026-09-20-agents-and-bootstrap-boundary.md §4a recorded: this
 // phase used to compile $HOME/bin/agents and hand the installer that path,
 // while the package manager installed its own -- "both are correct for their
 // owner; whichever runs second fails".

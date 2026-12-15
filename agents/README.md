@@ -198,6 +198,15 @@ would run at the start of every session and fail. `wire` removes exactly those
 entries and leaves every other setting alone. `agents doctor` reports them as
 `wiring:<harness>` failures with `agents wire` as the remedy.
 
+### Migrating an existing repository
+
+Repositories scaffolded by earlier versions (with `.agents/AGENTS.md` and `docs/{design,plans,journal,qna}`) keep passing `agents doctor` without changes. To move an existing repository onto the current layout:
+
+1. Run `agents init --update-skills` to add `DESIGN.md`, `GLOSSARY.md`, `docs/AGENTS.md`, `docs/decisions/`, `docs/traces/`, and subtree `CLAUDE.md` symlinks while updating unmodified bundled skills without touching customized ones.
+2. Fold live rules from `.agents/AGENTS.md` into root `AGENTS.md` or `docs/AGENTS.md`, then remove `.agents/AGENTS.md`.
+3. Move active specs/designs into `docs/decisions/implemented/` or `docs/decisions/proposed/` (under `<class>/`, such as `architecture/` or `process/`) and plans/sessions into `docs/traces/plans/` or `docs/traces/sessions/`, repairing relative links and retiring empty legacy folders.
+4. Run `agents doctor` and confirm `scaffold:domain` reports `docs/AGENTS.md` and `scaffold:glossary` reports `GLOSSARY.md is present`.
+
 ---
 
 ## License

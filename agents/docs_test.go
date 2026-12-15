@@ -82,7 +82,20 @@ func livingDocuments(t *testing.T, root string) []string {
 		"README.md",
 		filepath.Join("agents", "README.md"),
 		filepath.Join("git", "README.md"),
+		"AGENTS.md",
 		"CLAUDE.md",
+		"DESIGN.md",
+		"GLOSSARY.md",
+		filepath.Join("docs", "AGENTS.md"),
+		filepath.Join("docs", "README.md"),
+		filepath.Join("docs", "decisions", "README.md"),
+		filepath.Join("docs", "decisions", "AGENTS.md"),
+		filepath.Join("docs", "decisions", "proposed", "AGENTS.md"),
+		filepath.Join("docs", "decisions", "implemented", "AGENTS.md"),
+		filepath.Join("docs", "decisions", "rejected", "AGENTS.md"),
+		filepath.Join("docs", "decisions", "archived", "AGENTS.md"),
+		filepath.Join("docs", "traces", "AGENTS.md"),
+		filepath.Join("docs", "qna", "README.md"),
 		filepath.Join("global", "AGENTS.md"),
 	}
 	// One skill tree, not two. claude/skills was deleted on 2026-09-21 and this
@@ -91,21 +104,33 @@ func livingDocuments(t *testing.T, root string) []string {
 	// fails rather than passing in silence, which is the same rule the comment
 	// above applies to targets -- and the reason git/README.md is listed here: it
 	// states the install and upgrade rule, and nothing was watching it.
-	for _, dir := range []string{filepath.Join(".agents", "skills")} {
-		err := filepath.WalkDir(filepath.Join(root, dir), func(p string, d fs.DirEntry, err error) error {
-			if err == nil && !d.IsDir() && strings.HasSuffix(p, ".md") {
-				rel, relErr := filepath.Rel(root, p)
-				if relErr == nil {
-					targets = append(targets, rel)
-				}
-			}
-			return nil
-		})
-		if err != nil {
-			t.Errorf("document root %s: %v; a guard that skips a listed root silently covers less than it claims", dir, err)
-		}
-	}
+	targets = append(targets, walkMarkdownFiles(t, root, filepath.Join(".agents", "skills"))...)
 	return targets
+}
+
+// walkMarkdownFiles collects every .md file under dir (relative to root),
+// reporting walk or read errors so missing or unreadable roots never pass
+// silently.
+func walkMarkdownFiles(t *testing.T, root, dir string) []string {
+	t.Helper()
+	var out []string
+	err := filepath.WalkDir(filepath.Join(root, dir), func(p string, d fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if !d.IsDir() && strings.HasSuffix(p, ".md") {
+			rel, relErr := filepath.Rel(root, p)
+			if relErr != nil {
+				return relErr
+			}
+			out = append(out, rel)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Errorf("document root %s: %v; a guard that skips a listed root silently covers less than it claims", dir, err)
+	}
+	return out
 }
 
 // No living document may name an `agents` subcommand the registry does not
@@ -184,6 +209,21 @@ func TestInstalledSkillMatchesTheBinary(t *testing.T) {
 		}
 		if !current {
 			t.Errorf("the installed skill %s is not the text this binary carries (digest %s)", name, found)
+		}
+	}
+}
+
+// TestDotfilesSkillsMatchEmbeddedAssets ensures this checkout's own
+// .agents/skills/ stays byte-identical to the defaults embedded in the binary.
+func TestDotfilesSkillsMatchEmbeddedAssets(t *testing.T) {
+	root := task18RepoRoot(t)
+	for _, name := range scaffold.BundledSkills() {
+		status, found, err := scaffold.SkillState(root, name)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if status != scaffold.StatusCurrent {
+			t.Errorf(".agents/skills/%s/SKILL.md status = %v (digest %s), want StatusCurrent matching embedded asset", name, status, found)
 		}
 	}
 }
@@ -425,34 +465,21 @@ var pathSpan = regexp.MustCompile("`(\\.?[A-Za-z0-9_][A-Za-z0-9_.-]*(?:/[A-Za-z0
 // The list is written out one path at a time rather than matched by a pattern.
 // A pattern would quietly grow to cover the next real mistake, which is the one
 // thing this check exists to catch.
-//   - `docs/AGENTS.md`, `docs/README.md`, `docs/decisions/...`, `docs/traces/...`
-//     are the ledgerly-style scaffold paths written by `agents init` into
-//     initialized repositories; this repository's own docs/ migration follows
-//     separately.
+//   - `.agents/AGENTS.md` and `docs/journal/` are legacy layout paths still
+//     referenced by global/AGENTS.md, skills, and migration guides for
+//     unmigrated repositories.
 var pathsOutsideTheRepository = map[string]bool{
-	".agents/hooks.json":                    true,
-	".claude/":                              true,
-	".claude/settings.json":                 true,
-	".claude/skills":                        true,
-	".codex/hooks.json":                     true,
-	".codex/skills":                         true,
-	"agents/vX.Y.Z":                         true,
-	"docs/AGENTS.md":                        true,
-	"docs/README.md":                        true,
-	"docs/decisions/":                       true,
-	"docs/decisions/README.md":              true,
-	"docs/decisions/archived/":              true,
-	"docs/decisions/archived/manifest.json": true,
-	"docs/decisions/implemented/":           true,
-	"docs/decisions/proposed/":              true,
-	"docs/decisions/rejected/":              true,
-	"docs/traces/":                          true,
-	"docs/traces/AGENTS.md":                 true,
-	"docs/traces/experiments/":              true,
-	"docs/traces/plans/":                    true,
-	"docs/traces/sessions/":                 true,
-	"info/exclude":                          true,
-	"nilbot/homebrew-tap":                   true,
+	".agents/AGENTS.md":     true,
+	".agents/hooks.json":    true,
+	".claude/":              true,
+	".claude/settings.json": true,
+	".claude/skills":        true,
+	".codex/hooks.json":     true,
+	".codex/skills":         true,
+	"agents/vX.Y.Z":         true,
+	"docs/journal/":         true,
+	"info/exclude":          true,
+	"nilbot/homebrew-tap":   true,
 }
 
 // A living document may only name a path this repository tracks, or one that is
@@ -625,20 +652,13 @@ func isDeletedCommand(span string, deleted []string) bool {
 	return false
 }
 
-// docsStores are the two stores an agent is told to read: the Q&A answers and
-// the design still in force.
+// docsStores are the documentation stores an agent reads as authority: Q&A
+// answers and implemented decisions.
 func docsStores(t *testing.T, root string) []string {
 	t.Helper()
 	var out []string
-	for _, dir := range []string{"docs/qna", "docs/design"} {
-		_ = filepath.WalkDir(filepath.Join(root, dir), func(p string, d fs.DirEntry, err error) error {
-			if err == nil && !d.IsDir() && strings.HasSuffix(p, ".md") {
-				if rel, relErr := filepath.Rel(root, p); relErr == nil {
-					out = append(out, rel)
-				}
-			}
-			return nil
-		})
+	for _, dir := range []string{"docs/qna", filepath.Join("docs", "decisions", "implemented")} {
+		out = append(out, walkMarkdownFiles(t, root, dir)...)
 	}
 	return out
 }

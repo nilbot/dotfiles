@@ -47,7 +47,7 @@ writes its own skills into one of them recreates this incident.
 
 Do not "fix" it by restoring the symlink: that re-arms the incident. The
 declaration has to change, and it is item 1 of the deferred list in
-[the boundary review](../design/2026-09-20-agents-and-bootstrap-boundary.md).
+[the boundary review](../decisions/implemented/architecture/2026-09-20-agents-and-bootstrap-boundary.md).
 Until it is decided, `bootstrap plan|apply workstation` is blocked on this
 machine, and the machine's real directory — per-skill links into the checkout,
 plus whatever the harness wrote — is the state to keep.
