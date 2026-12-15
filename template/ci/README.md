@@ -183,7 +183,7 @@ therefore frozen at whatever the first job to finish holding that key had in
 2026-09-24: a macOS leg restored 8.9 MB seeded by a faster job, where a complete
 cache for the module is 50.4 MB compressed, and paid 39s in `test -race` on a
 leg that should have taken 9s. The measurements and the mechanism are in
-[who owns the Go build cache](../../docs/design/2026-09-24-go-build-cache-ownership.md).
+[who owns the Go build cache](../../docs/decisions/implemented/process/2026-09-24-go-build-cache-ownership.md).
 
 Two rules follow, and both are in the example above:
 
@@ -272,7 +272,7 @@ For static sites with no build step:
 ## Hardening rules
 
 Each rule is here because this repository hit the failure it prevents. The
-evidence is in the reference workflow's comments and in `docs/design/`.
+evidence is in the reference workflow's comments and in `docs/decisions/`.
 
 1. **Commit-pinned actions.** Every `uses:` is an immutable commit SHA with the
    release name in a trailing comment. A tag is a mutable pointer, so a tag

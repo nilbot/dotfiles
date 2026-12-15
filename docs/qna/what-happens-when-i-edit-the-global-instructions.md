@@ -135,3 +135,10 @@ alongside the others.
 `.agents/AGENTS.md` for unmigrated repositories including this one) and checks
 for `GLOSSARY.md` on new-layout repositories, plus whether any installed
 bundled skill matches an unmodified older digest (`agents init --update-skills`).
+
+## Follow-up, 2026-12-16
+
+This repository itself has now migrated from `.agents/AGENTS.md` and `docs/design/`
+to `docs/AGENTS.md`, `DESIGN.md`, `GLOSSARY.md`, and `docs/decisions/`: `agents doctor`
+now reports `docs/AGENTS.md` and `GLOSSARY.md`, and the Amendment 3 record cited
+above now lives at `../decisions/implemented/architecture/2026-08-29-two-tier-context-and-llm-migration-architecture.md`.

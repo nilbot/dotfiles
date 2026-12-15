@@ -4,7 +4,7 @@
 
 Asked on 2026-09-24 while looking for the next few seconds in the macOS Go leg,
 right after its build caches were fixed (that leg went from 105s to 44s — see
-[who owns the Go build cache](../design/2026-09-24-go-build-cache-ownership.md)).
+[who owns the Go build cache](../decisions/implemented/process/2026-09-24-go-build-cache-ownership.md)).
 Two changes were on the table: parallelising the suite, and merging the `go
 build` invocations its fixtures make. Measured, neither is available as a
 tweak.
@@ -75,7 +75,7 @@ serial floor. The one lever with real headroom is the `t.Setenv` refactor above;
 it is worth doing for the local loop and for five CI legs at once, but it is not
 a few-seconds tweak, and the leg it would help is no longer the gate's critical
 path — `linux-stage-zero` is (see
-[trimming the two slow legs](../design/2026-09-24-trimming-the-slow-legs.md)).
+[trimming the two slow legs](../decisions/implemented/process/2026-09-24-trimming-the-slow-legs.md)).
 
 ## Amended 2026-09-24 — it was done, and this is what it bought
 
