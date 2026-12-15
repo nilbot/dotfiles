@@ -56,4 +56,4 @@ On every new record, check existing records outside `archived/` that state somet
 
 ## Archiving
 
-Archive complete implemented records kept for historical value by moving them to `archived/<class>/`, adding `Archived: YYYY-MM-DD`, and recording their SHA-256 in [archived/manifest.json](archived/manifest.json). Sealed records stay frozen.
+Archive complete implemented records kept for historical value by moving them to `archived/<class>/`, adding `Archived: YYYY-MM-DD`, and recording their SHA-256 in [archived/manifest.json](archived/manifest.json) (run `agents doccheck` with `--seal` on the archived record path). Sealed records stay frozen.

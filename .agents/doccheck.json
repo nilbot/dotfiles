@@ -1,0 +1,34 @@
+{
+  "exclude": [
+    "agents/internal/scaffold/assets/"
+  ],
+  "exclude_symlinks": [
+    "global/AGENTS.md"
+  ],
+  "budgets": {
+    "AGENTS.md": 1500,
+    "docs/AGENTS.md": 1400,
+    "docs/decisions/AGENTS.md": 400,
+    "docs/decisions/archived/AGENTS.md": 300,
+    "docs/decisions/implemented/AGENTS.md": 300,
+    "docs/decisions/proposed/AGENTS.md": 300,
+    "docs/decisions/rejected/AGENTS.md": 300,
+    "docs/traces/AGENTS.md": 400,
+    "global/AGENTS.md": 1500
+  },
+  "legacy_decisions": [
+    "docs/decisions/implemented/architecture/2026-08-28-antigravity-multi-harness-onboarding.md",
+    "docs/decisions/implemented/architecture/2026-08-28-contributor-guardrails-and-scaffold-decoupling.md",
+    "docs/decisions/implemented/architecture/2026-08-29-two-tier-context-and-llm-migration-architecture.md",
+    "docs/decisions/implemented/architecture/2026-09-20-agents-and-bootstrap-boundary.md",
+    "docs/decisions/implemented/architecture/2026-10-07-one-record-for-binary-identity.md",
+    "docs/decisions/implemented/architecture/2026-10-09-what-a-query-is.md",
+    "docs/decisions/implemented/process/2026-08-07-spec-2-dotfiles-hygiene.md",
+    "docs/decisions/implemented/process/2026-08-11-spec-5-verification-gate.md",
+    "docs/decisions/implemented/process/2026-08-11-spec-6-releases-and-distribution.md",
+    "docs/decisions/implemented/process/2026-08-28-authoritative-ci-verification-gate-template.md",
+    "docs/decisions/implemented/process/2026-09-24-go-build-cache-ownership.md",
+    "docs/decisions/implemented/process/2026-09-24-stage-zero-brew-prefix-cache.md",
+    "docs/decisions/implemented/process/2026-09-24-trimming-the-slow-legs.md"
+  ]
+}

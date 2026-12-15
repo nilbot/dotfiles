@@ -156,7 +156,7 @@ func runExit(dir string, args ...string) error {
 	cmd.Stdout = io.Discard
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
-	cmd.Env = withCLocale(sanitizeEnv(os.Environ()))
+	cmd.Env = withCLocale(SanitizeEnv(os.Environ()))
 	err := cmd.Run()
 	if err == nil {
 		return nil
@@ -240,7 +240,7 @@ func Discover(cwd string) (*Context, error) {
 func discoverRoot(cwd string) (string, error) {
 	cmd := exec.Command("git", "rev-parse", "--show-toplevel")
 	cmd.Dir = cwd
-	cmd.Env = withCLocale(sanitizeEnv(os.Environ()))
+	cmd.Env = withCLocale(SanitizeEnv(os.Environ()))
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
@@ -272,21 +272,26 @@ func run(dir string, args ...string) (string, error) {
 	cmd.Stdout = &out
 	// Sanitize git environment so our invocations answer questions about the
 	// caller's working directory, not whatever repo a hook was fired from.
-	cmd.Env = sanitizeEnv(os.Environ())
+	cmd.Env = SanitizeEnv(os.Environ())
 	if err := cmd.Run(); err != nil {
 		return "", err
 	}
 	return strings.TrimSpace(out.String()), nil
 }
 
-func sanitizeEnv(env []string) []string {
+// SanitizeEnv returns a copy of env with repository-overriding GIT_* variables
+// removed so subprocess git commands target cmd.Dir rather than an outer hook's
+// repository context.
+func SanitizeEnv(env []string) []string {
 	forbid := map[string]bool{
-		"GIT_DIR":              true,
-		"GIT_WORK_TREE":        true,
-		"GIT_INDEX_FILE":       true,
-		"GIT_OBJECT_DIRECTORY": true,
-		"GIT_COMMON_DIR":       true,
-		"GIT_NAMESPACE":        true,
+		"GIT_DIR":                          true,
+		"GIT_WORK_TREE":                    true,
+		"GIT_INDEX_FILE":                   true,
+		"GIT_OBJECT_DIRECTORY":             true,
+		"GIT_ALTERNATE_OBJECT_DIRECTORIES": true,
+		"GIT_QUARANTINE_PATH":              true,
+		"GIT_COMMON_DIR":                   true,
+		"GIT_NAMESPACE":                    true,
 	}
 	var result []string
 	for _, kv := range env {

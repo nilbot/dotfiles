@@ -76,8 +76,8 @@ remove.
 
 `agents` scaffolds a repository's agent context and maintains the machine
 around it: `init` writes the tree, `wire` removes the entries an earlier version
-installed, `doctor`
-reports state, and the binary doubles as the git hook dispatcher and the
+installed, `doctor` reports state, `doccheck` enforces documentation invariants,
+and the binary doubles as the git hook dispatcher and the
 pre-commit guard. It does **not** manage knowledge — that half was retired on
 2026-08-20, and what a repository knows now lives in its own `docs/`, written
 by instruction rather than by a command.
@@ -105,6 +105,7 @@ agents help --render=markdown
 | `agents init` | create .agents/, docs/, GLOSSARY.md, DESIGN.md, and wiring |
 | `agents wire` | remove this tool's entries from harness configs |
 | `agents doctor` | report wiring, trust, and scaffold state |
+| `agents doccheck` | check docs, links, budgets, symlinks, and secrets |
 | `agents version` | print binary version and build provenance |
 | `agents guard` | pre-commit checks (the only command that blocks) |
 | `agents githook` | run one Git hook for the chain entry that invoked it |
@@ -121,7 +122,7 @@ Direct pushes to `master` are prohibited by GitHub Rulesets; changes land on fea
 | Path | What |
 |---|---|
 | `bootstrap`, `bootstrap.d/` | the provisioner: shim, phases, `links.manifest`, `Brewfile` |
-| `agents/` | the `agents` binary — repository scaffold, harness wiring, the git hook dispatcher, and the pre-commit guard |
+| `agents/` | the `agents` binary — repository scaffold, harness wiring, documentation checks, the git hook dispatcher, and the pre-commit guard |
 | `global/` | `global/AGENTS.md`, symlinked to `~/.dsh/AGENTS.md`, `~/.gemini/AGENTS.md`, `~/.claude/CLAUDE.md`, and `~/.codex/AGENTS.md` |
 | `AGENTS.md`, `CLAUDE.md`, `DESIGN.md`, `GLOSSARY.md` | repository standing orders and compatibility symlink, architecture as built, and canonical domain glossary |
 | `.agents/` | executable workflows bundled for coding agents (`.agents/skills/`) |

@@ -58,6 +58,7 @@ TestDotfilesSkillsMatchEmbeddedAssets
 TestDoctorCommandExitContract
 TestDoctorPrintsARemedyOnlyForANonOKCheck
 TestDoctorRefusesAnUnknownStatus
+TestDoccheckCommandExitContract
 
 # --- the repository-shape checks the README describes as part of doctor ---
 TestWiringIsOKWhenThereIsNoConfig

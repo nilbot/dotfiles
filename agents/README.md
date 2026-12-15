@@ -12,6 +12,7 @@ Scaffolds and maintains the repository context an AI coding agent needs: root an
 - **Repository Guardrails & Pre-Commit Secret Scanning**: `agents guard --staged` scans the staged `.agents/` blobs with `gitleaks` to catch secret leaks, blocks a staged `.agents/` path carrying a control character, and warns when one commit mixes agent context with code. Invoked automatically from the pre-commit hook.
 - **Commit Message Sanitization**: the installed `commit-msg` hook strips the Claude attribution footer and the `Co-Authored-By: Claude` trailer from the trailing trailer block, so git histories read as the author's own work. A human co-author trailer or another tool's footer is left as written.
 - **Self-Diagnostic Tooling**: `agents doctor` reports whether anything stale is left in the harness configs, what the harnesses trust, the state of the files this tool owns (including `docs/AGENTS.md` or legacy `.agents/AGENTS.md`, `GLOSSARY.md`, and missing or outdated bundled skills), and the git hook chain. It observes; it never mutates.
+- **Documentation Invariants**: `agents doccheck` checks git-listed files for decision-record rules (paths, headers, required sections, and sealed `docs/decisions/archived/` checksums via `--seal`), relative Markdown links, `AGENTS.md` word budgets, sibling `CLAUDE.md -> AGENTS.md` symlinks, bilingual user-guide pairs when localized guides exist, and accidental secret or private proxy leaks (`--stdin` scans arbitrary piped text). Reads `.agents/doccheck.json` when present (or `--config`), and defaults cleanly with zero configuration.
 
 ---
 
@@ -133,6 +134,7 @@ as no chain installed, not as a fault.
 | `agents init` | create .agents/, docs/, GLOSSARY.md, DESIGN.md, and wiring |
 | `agents wire` | remove this tool's entries from harness configs |
 | `agents doctor` | report wiring, trust, and scaffold state |
+| `agents doccheck` | check docs, links, budgets, symlinks, and secrets |
 | `agents version` | print binary version and build provenance |
 | `agents guard` | pre-commit checks (the only command that blocks) |
 | `agents githook` | run one Git hook for the chain entry that invoked it |
@@ -159,6 +161,15 @@ agents wire
 
 # Report wiring, trust, and the state of the files this tool owns
 agents doctor
+
+# Check decision records, links, budgets, symlinks, and secret/proxy leaks
+agents doccheck
+
+# Seal an archived decision record's SHA-256 into docs/decisions/archived/manifest.json
+agents doccheck --seal docs/decisions/archived/process/YYYY-MM-DD-slug.md
+
+# Scan piped text for secret and private proxy patterns
+agents doccheck --stdin
 
 # Pre-commit secret and staged-path scan (run automatically by the hook)
 agents guard --staged

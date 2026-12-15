@@ -40,6 +40,13 @@ func rootCommand() *Command {
 			Run:      func(a []string, io IO) int { return runDoctor(a, io.Out) },
 		},
 		{
+			Name: "doccheck", Summary: "check docs, links, budgets, symlinks, and secrets",
+			Usage:    "agents doccheck [--config <path>]\nagents doccheck --seal <path>\nagents doccheck --stdin",
+			Detail:   "Enforces documentation invariants across git-listed files: decision record paths, headers, required sections, and archived SHA-256 sealing; relative Markdown links; AGENTS.md word budgets; sibling CLAUDE.md symlinks; bilingual docs/user/ pairs; and secret or private proxy leaks. Reads .agents/doccheck.json when present (or --config), and defaults cleanly with no config file. Exits 0 when clean, 1 when findings are reported, 3 on malformed flags, 4 outside a git repository, and 5 when a check cannot complete.",
+			Audience: []Audience{Human, Agent, CI},
+			Run:      func(a []string, io IO) int { return runDoccheck(a, io.In, io.Out) },
+		},
+		{
 			Name: "version", Summary: "print binary version and build provenance",
 			Usage:    "agents version",
 			Detail:   "Prints binary version, git commit, and build timestamp.",

@@ -47,7 +47,7 @@ func TestEveryLeafHasARunner(t *testing.T) {
 func TestTheCommandSetIsExactlyThis(t *testing.T) {
 	present := map[string]bool{}
 	rootCommand().Walk(func(path []string, _ *Command) { present[strings.Join(path, " ")] = true })
-	want := []string{"help", "init", "wire", "doctor", "guard", "version", "githook"}
+	want := []string{"help", "init", "wire", "doctor", "doccheck", "guard", "version", "githook"}
 	for _, name := range want {
 		if !present[name] {
 			t.Errorf("command %q is missing", name)

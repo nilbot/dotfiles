@@ -140,8 +140,9 @@ run() {
   : > "${WORK}/record"
   : > "${STUB_CALLS}"
   PUSHED=""
+  local tap_token="stub-token"
   STUB_FORMULA="$1" STUB_RECORD="${WORK}/record" STUB_CALLS="${STUB_CALLS}" \
-  PATH="${WORK}/bin:${PATH}" HOMEBREW_TAP_TOKEN=stub-token \
+  PATH="${WORK}/bin:${PATH}" HOMEBREW_TAP_TOKEN="${tap_token}" \
     bash "${SCRIPT}" "${TAG}" "$2" > "${WORK}/out" 2>&1
   RC=$?
   local b64
