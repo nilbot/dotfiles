@@ -15,6 +15,15 @@ Identity & Standalone Resolution — the last superseded by
 were deleted on 2026-10-12.  
 **Reads against:** [`docs/qna/why-does-agents-init-never-update-existing-instructions.md`](../qna/why-does-agents-init-never-update-existing-instructions.md), [`docs/qna/how-does-two-tier-agent-context-prevent-scaffold-drift.md`](../qna/how-does-two-tier-agent-context-prevent-scaffold-drift.md)
 
+> **Amended 2026-12-15 — scaffold moved to `ledgerly` + `GLOSSARY.md`, and `--update-skills` added.**
+> `agents init [--local] [--update-skills]` now scaffolds `DESIGN.md`, `GLOSSARY.md`,
+> `docs/AGENTS.md`, `docs/decisions/`, and `docs/traces/` (with relative `CLAUDE.md -> AGENTS.md`
+> symlinks beside each `AGENTS.md`) instead of `.agents/AGENTS.md` and `docs/{design,plans,journal,qna}`,
+> bundles three skills (`recording-what-you-learn`, `writing-for-humans`, `reviewing-with-a-team`),
+> and refreshes unmodified prior bundled skills via `priorDigests` when `--update-skills` is passed.
+> `agents doctor` checks `docs/AGENTS.md` (falling back to `.agents/AGENTS.md` on legacy repos),
+> `GLOSSARY.md`, and outdated bundled skills. See [the implementation plan](../plans/2026-12-15-ledgerly-scaffold-and-global-agents-plan.md).
+
 ---
 
 ## 1. Executive Summary & Problem Formulation

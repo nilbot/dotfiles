@@ -1,5 +1,6 @@
-// Package scaffold creates the tracked .agents/ layout in a repository and the
-// two thin files that make a harness notice it.
+// Package scaffold creates the tracked .agents/, docs/, DESIGN.md, and
+// GLOSSARY.md layout in a repository along with AGENTS.md/CLAUDE.md symlinks
+// and bundled skill update helpers.
 package scaffold
 
 import (
@@ -34,28 +35,32 @@ const LegacyDoctorInstruction = "Run `agents doctor` early and report any warnin
 const DoctorInstruction = "- If the `agents` CLI is installed, run `agents doctor` early and report any warnings before relying on this context.\n- If `agents` is not installed on this machine, skip machine wiring checks and adhere directly to the repository instructions above."
 
 // DefaultAgentsMD is the root instruction file for coding agent harnesses.
-const DefaultAgentsMD = `# Agent context
+const DefaultAgentsMD = `# AGENTS.md
 
-Durable context for this repo lives in ` + "`docs/`" + `. Read it before assuming;
-it is the record, and this file is only the pointer to it.
+Repository standing orders and entry points for humans and agents. [DESIGN.md](DESIGN.md) holds architecture as built, [GLOSSARY.md](GLOSSARY.md) holds domain vocabulary, [docs/AGENTS.md](docs/AGENTS.md) sets the documentation standard, [docs/decisions/](docs/decisions/README.md) keeps lasting rationale, and [docs/traces/](docs/traces/AGENTS.md) holds chronological evidence.
 
-- ` + "`docs/qna/`" + ` — answers indexed by the question you would ask again
-- ` + "`docs/plans/`" + ` — implementation plans
-- ` + "`docs/journal/`" + ` — dated record of what happened
-- ` + "`docs/design/`" + ` — the design still in force
+## Repository layout
 
-## Repository Architecture & Guidelines
-- Domain engineering guidelines, commenting standards, and safety constraints
-  are defined in ` + "`.agents/AGENTS.md`" + `.
-- Repo-specific procedures and skills are located in ` + "`.agents/skills/`" + `.
+- ` + "`.agents/`" + `: workflows agents execute, one skill per ` + "`skills/<name>/SKILL.md`" + `.
+- ` + "`DESIGN.md`" + `: architecture as built — components, package map, and data model.
+- ` + "`GLOSSARY.md`" + `: canonical domain terms (` + "`_Avoid_`" + ` synonyms, zero implementation details).
+- ` + "`docs/`" + `: shared documentation ([docs/README.md](docs/README.md)); one home per fact ([docs/AGENTS.md](docs/AGENTS.md)).
+- ` + "`docs/decisions/`" + `: decision records (` + "`proposed/`" + `, ` + "`implemented/`" + `, ` + "`rejected/`" + `, ` + "`archived/`" + `).
+- ` + "`docs/traces/`" + `: sessions, implementation plans, and experiments (never current authority).
 
-## Machine Wiring
-` + "`.agents/`" + ` holds machine wiring and local skills. A hook cannot install itself
+## Commands
+
+Document the repository's build, test, lint, and verification commands here.
+
+## Machine wiring
+
+` + "`.agents/`" + ` holds machine wiring and executable skills. A hook cannot install itself
 and a missing hook fails silently.
 ` + DoctorInstruction + `
 
-Recording is covered by the global instruction and the ` + "`recording-what-you-learn`" + `
-skill; it is not repo-specific and is not restated here.
+## Editing these instructions
+
+` + "`CLAUDE.md`" + ` is a relative symlink to ` + "`AGENTS.md`" + `, so edit ` + "`AGENTS.md`" + `. Any new subtree ` + "`AGENTS.md`" + ` needs a sibling ` + "`CLAUDE.md`" + ` symlink (` + "`ln -s AGENTS.md CLAUDE.md`" + `).
 `
 
 // gitattributesLines are tracked on purpose: they are a statement about how this
@@ -95,50 +100,81 @@ var dirs = []string{
 	"skills",
 }
 
-// embeddedAssets are the files Create writes that are not stores or skills.
-// The four docs/<role>/README.md files and the bundled skill are written
-// separately, because each travels with the thing it explains: the README with
-// its store, the skill text with the skill.
+// embeddedAssets are the files Create writes (when absent) outside skills.
 var embeddedAssets = []struct {
 	relPath   string
 	assetPath string
 }{
-	{".agents/AGENTS.md", "assets/dotagents/AGENTS.md"},
+	{"DESIGN.md", "assets/root/DESIGN.md"},
+	{"GLOSSARY.md", "assets/root/GLOSSARY.md"},
+	{"docs/README.md", "assets/docs/README.md"},
+	{"docs/AGENTS.md", "assets/docs/AGENTS.md"},
+	{"docs/decisions/README.md", "assets/docs/decisions/README.md"},
+	{"docs/decisions/AGENTS.md", "assets/docs/decisions/AGENTS.md"},
+	{"docs/decisions/proposed/AGENTS.md", "assets/docs/decisions/proposed/AGENTS.md"},
+	{"docs/decisions/implemented/AGENTS.md", "assets/docs/decisions/implemented/AGENTS.md"},
+	{"docs/decisions/rejected/AGENTS.md", "assets/docs/decisions/rejected/AGENTS.md"},
+	{"docs/decisions/archived/AGENTS.md", "assets/docs/decisions/archived/AGENTS.md"},
+	{"docs/decisions/archived/manifest.json", "assets/docs/decisions/archived/manifest.json"},
+	{"docs/traces/AGENTS.md", "assets/docs/traces/AGENTS.md"},
 }
 
-// StoreRoot is the directory the four documentation stores live under. The
-// roles are fixed: this tool no longer supports a manifest that places them
-// elsewhere.
-const StoreRoot = "docs"
+// claudeSymlinks are the relative CLAUDE.md -> AGENTS.md symlinks placed at
+// the root and beside each subtree AGENTS.md created by init.
+var claudeSymlinks = []string{
+	"CLAUDE.md",
+	"docs/CLAUDE.md",
+	"docs/decisions/CLAUDE.md",
+	"docs/decisions/proposed/CLAUDE.md",
+	"docs/decisions/implemented/CLAUDE.md",
+	"docs/decisions/rejected/CLAUDE.md",
+	"docs/decisions/archived/CLAUDE.md",
+	"docs/traces/CLAUDE.md",
+}
 
-// StoreRoles are the four documentation-store roles, in the order the README
-// assets are written.
-var StoreRoles = []string{"design", "plans", "journal", "qna"}
+// traceKeepDirs are empty trace directories that receive a .gitkeep so git
+// preserves the directory layout on fresh repositories. Decision folders
+// deliberately omit .gitkeep because every file under docs/decisions/ other than
+// README/AGENTS/CLAUDE/manifest is treated as a decision record.
+var traceKeepDirs = []string{
+	"docs/traces/sessions",
+	"docs/traces/plans",
+	"docs/traces/experiments",
+}
 
-// StorePath returns the repository-relative path of one store role.
-func StorePath(role string) string { return StoreRoot + "/" + role }
-
-// bundledSkill is one skill the binary carries and init installs. The name and its
-// asset sit together because they have to agree: a name with no asset fails at init
-// time, in a repository that is not this one.
+// bundledSkill is one skill the binary carries and init installs. The name,
+// asset, and priorDigests sit together so SkillState can distinguish an
+// unmodified older bundled skill from a repository customization.
 type bundledSkill struct {
-	name  string
-	asset string
+	name         string
+	asset        string
+	priorDigests []string
 }
 
-// bundledSkills are the skills embedded in the binary and installed by init, in the
-// order init writes them.
-//
-// They are one list rather than a name list beside a lookup table: two lists that
-// must agree, with nothing checking that they do, is a skill that installs and
-// cannot be read. An earlier revision of this file shipped text telling every
-// freshly initialized repository to run `agents layout path`, a command that no
-// longer exists, which is why the text of these files is guarded rather than
-// trusted.
+// bundledSkills are the skills embedded in the binary and installed by init, in
+// the order init writes them.
 var bundledSkills = []bundledSkill{
-	{"recording-what-you-learn", "assets/skills/recording-what-you-learn/SKILL.md"},
-	{"writing-for-humans", "assets/skills/writing-for-humans/SKILL.md"},
-	{"reviewing-with-a-team", "assets/skills/reviewing-with-a-team/SKILL.md"},
+	{
+		name:  "recording-what-you-learn",
+		asset: "assets/skills/recording-what-you-learn/SKILL.md",
+		priorDigests: []string{
+			"091fe830def7c47a8e8849a1dba62cd7e9ce712f1cbc4649fdf12b4ffd3b486c", // v0.9.0
+		},
+	},
+	{
+		name:  "writing-for-humans",
+		asset: "assets/skills/writing-for-humans/SKILL.md",
+		priorDigests: []string{
+			"f39f29de33df2ddb5d92caddd97214143781db725da8a4e922bad8bd0401c8f9", // v0.9.0
+		},
+	},
+	{
+		name:  "reviewing-with-a-team",
+		asset: "assets/skills/reviewing-with-a-team/SKILL.md",
+		priorDigests: []string{
+			"3c8ec39e168a82377d63fc02fadf3d48f6cc38d2c087888aa0bb0941a8bdcee5", // v0.9.0
+		},
+	},
 }
 
 // BundledSkills returns the names init installs, in order.
@@ -153,31 +189,13 @@ func BundledSkills() []string {
 	return names
 }
 
-// SkillAssetPath resolves one embedded skill asset.
-func SkillAssetPath(skillName string) (string, error) {
-	for _, s := range bundledSkills {
-		if s.name == skillName {
-			return s.asset, nil
-		}
-	}
-	return "", fmt.Errorf("no asset for skill %q", skillName)
-}
-
-// Create is the v1-compatible entry point: a caller that has not resolved a
-// layout gets the implicit one, exactly as before layouts existed. Like
-// CreateWithLayout it is idempotent -- running it on an initialized repository
-// changes nothing.
+// Create scaffolds .agents/skills/, DESIGN.md, GLOSSARY.md, docs/
+// (documentation standard, decision records, and traces), root and subtree
+// AGENTS.md/CLAUDE.md symlinks, and bundled skills. It is idempotent and writes
+// nothing that already exists.
 func Create(root string, local bool) error { return CreateWithLayout(root, local) }
 
-// CreateWithLayout scaffolds .agents/ and the four documentation stores, and
-// writes the two instruction files.
-//
-// It is idempotent and writes nothing that already exists, so running it on an
-// initialized repository changes nothing. The name is a leftover: it once took a
-// resolved layout and wrote whatever that layout declared, and the tool now has
-// one fixed set of stores, so there is no layout for it to accept. The
-// parameter is gone and the spelling is kept only to avoid churning every call
-// site in the same change that removed the feature.
+// CreateWithLayout is retained for callers that already invoke it directly.
 func CreateWithLayout(root string, local bool) error {
 	// First, before anything is written: a refusal that leaves a half-scaffolded
 	// repo behind is a worse outcome than the one it is refusing.
@@ -215,30 +233,7 @@ func CreateWithLayout(root string, local bool) error {
 
 	agents := filepath.Join(root, ".agents")
 	for _, d := range dirs {
-		if err := os.MkdirAll(filepath.Join(agents, d), 0o755); err != nil {
-			return err
-		}
-	}
-	// git does not track empty directories, and an .agents/ that vanishes on
-	// clone is worse than one with placeholder files.
-	for _, d := range dirs {
-		keep := filepath.Join(agents, d, ".gitkeep")
-		if _, err := os.Stat(keep); os.IsNotExist(err) {
-			if err := os.WriteFile(keep, nil, 0o644); err != nil {
-				return err
-			}
-		}
-	}
-
-	// The README that explains a store travels with the store, so a repository
-	// never gets a bare directory whose purpose is only in the binary.
-	for _, role := range StoreRoles {
-		store := StorePath(role)
-		if err := os.MkdirAll(filepath.Join(root, store), 0o755); err != nil {
-			return err
-		}
-		assetPath := "assets/docs/" + role + "/README.md"
-		if err := writeIfAbsentFromFS(filepath.Join(root, store, "README.md"), AssetsFS, assetPath); err != nil {
+		if err := ensureGitkeep(filepath.Join(agents, d)); err != nil {
 			return err
 		}
 	}
@@ -249,18 +244,18 @@ func CreateWithLayout(root string, local bool) error {
 		}
 	}
 
+	for _, d := range traceKeepDirs {
+		if err := ensureGitkeep(filepath.Join(root, d)); err != nil {
+			return err
+		}
+	}
+
 	// The bundled skills are installed from the one text this binary carries.
-	// There used to be a schema-keyed catalog, because the resolved layout
-	// selected which text was canonical; with one layout there is one text per
-	// skill, and it is the one the repository records. This is what keeps a fresh
-	// repository byte-identical to the skills this checkout ships, and therefore
-	// what makes "the installed skill equals the embedded skill" a property a test
-	// can assert: see TestInstalledSkillMatchesTheBinary.
-	//
 	// What the drift command did -- comparing an installed copy against the text
-	// this binary carries -- is SkillCurrent, and `agents doctor` reports the
-	// three answers it has: missing is a gap, present is silent, and customized is
-	// OK on purpose, because the copy belongs to the repository once written.
+	// this binary carries -- is SkillState, and `agents doctor` reports the
+	// four answers it has: missing is a gap, outdated is an unmodified prior
+	// bundled version, current is silent, and customized is OK on purpose,
+	// because the copy belongs to the repository once edited.
 	for _, skill := range bundledSkills {
 		relPath := filepath.Join(".agents", "skills", skill.name, "SKILL.md")
 		if err := writeIfAbsentFromFS(filepath.Join(root, relPath), AssetsFS, skill.asset); err != nil {
@@ -271,11 +266,24 @@ func CreateWithLayout(root string, local bool) error {
 	if err := writeIfAbsent(filepath.Join(root, "AGENTS.md"), DefaultAgentsMD); err != nil {
 		return err
 	}
-	if err := linkIfAbsent(filepath.Join(root, "CLAUDE.md"), "AGENTS.md"); err != nil {
-		return err
+	for _, linkPath := range claudeSymlinks {
+		if err := linkIfAbsent(filepath.Join(root, linkPath), "AGENTS.md"); err != nil {
+			return err
+		}
 	}
 
 	return appendMissingLines(filepath.Join(root, ".gitattributes"), gitattributesLines)
+}
+
+func ensureGitkeep(dir string) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	keep := filepath.Join(dir, ".gitkeep")
+	if _, err := os.Stat(keep); os.IsNotExist(err) {
+		return os.WriteFile(keep, nil, 0o644)
+	}
+	return nil
 }
 
 func writeIfAbsentFromFS(path string, fs embed.FS, assetPath string) error {
@@ -286,20 +294,29 @@ func writeIfAbsentFromFS(path string, fs embed.FS, assetPath string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
-	}
-	return os.WriteFile(path, content, 0o644)
+	return writeFileBytes(path, content)
 }
 
 func writeIfAbsent(path, content string) error {
 	if _, err := os.Lstat(path); err == nil {
 		return nil
 	}
+	return writeFileBytes(path, []byte(content))
+}
+
+func writeAssetFile(dest, assetPath string) error {
+	content, err := AssetsFS.ReadFile(assetPath)
+	if err != nil {
+		return err
+	}
+	return writeFileBytes(dest, content)
+}
+
+func writeFileBytes(path string, content []byte) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(path, []byte(content), 0o644)
+	return os.WriteFile(path, content, 0o644)
 }
 
 func linkIfAbsent(path, target string) error {
@@ -355,30 +372,112 @@ func appendMissingLines(path string, want []string) error {
 	return err
 }
 
-// SkillCurrent reports whether the repository's copy of a bundled skill is the
-// text this binary carries, and what the repository has instead when it is not.
-//
-// One comparison, because there is one bundled skill and one canonical text.
-// The schema-selected catalogs this replaced existed to answer "which of two
-// layouts' texts is this repository supposed to have" -- a question that
-// disappeared with the second layout.
-func SkillCurrent(root, skillName string) (current bool, found string, err error) {
-	assetPath, err := SkillAssetPath(skillName)
-	if err != nil {
-		return false, "", err
+// SkillStatus describes the on-disk state of one bundled skill relative to
+// the copy this binary carries and any known prior bundled releases.
+type SkillStatus int
+
+const (
+	StatusMissing SkillStatus = iota
+	StatusCurrent
+	StatusOutdated
+	StatusCustomized
+)
+
+func findBundledSkill(skillName string) (*bundledSkill, error) {
+	for i := range bundledSkills {
+		if bundledSkills[i].name == skillName {
+			return &bundledSkills[i], nil
+		}
 	}
-	want, err := AssetsFS.ReadFile(assetPath)
+	return nil, fmt.Errorf("no asset for skill %q", skillName)
+}
+
+// SkillState reports whether the repository's copy of a bundled skill is
+// missing, matches the embedded text, matches an unmodified prior bundled
+// release, or carries repository customizations.
+func SkillState(root, skillName string) (SkillStatus, string, error) {
+	spec, err := findBundledSkill(skillName)
 	if err != nil {
-		return false, "", err
+		return StatusMissing, "", err
+	}
+	want, err := AssetsFS.ReadFile(spec.asset)
+	if err != nil {
+		return StatusMissing, "", err
 	}
 	have, err := os.ReadFile(filepath.Join(root, ".agents", "skills", skillName, "SKILL.md"))
 	if err != nil {
 		if os.IsNotExist(err) {
-			return false, "", nil
+			return StatusMissing, "", nil
 		}
+		return StatusMissing, "", err
+	}
+	gotDigest := digest(have)
+	if gotDigest == digest(want) {
+		return StatusCurrent, gotDigest, nil
+	}
+	for _, prior := range spec.priorDigests {
+		if gotDigest == prior {
+			return StatusOutdated, gotDigest, nil
+		}
+	}
+	return StatusCustomized, gotDigest, nil
+}
+
+// SkillCurrent reports whether the repository's copy of a bundled skill is the
+// text this binary carries, and what the repository has instead when it is not.
+func SkillCurrent(root, skillName string) (current bool, found string, err error) {
+	status, found, err := SkillState(root, skillName)
+	if err != nil {
 		return false, "", err
 	}
-	return digest(have) == digest(want), digest(have), nil
+	return status == StatusCurrent, found, nil
+}
+
+// SkillAction describes what UpdateSkills did for one bundled skill.
+type SkillAction string
+
+const (
+	ActionInstalled SkillAction = "installed"
+	ActionUpdated   SkillAction = "updated"
+	ActionCurrent   SkillAction = "current"
+	ActionPreserved SkillAction = "preserved"
+)
+
+// SkillUpdateResult records the action taken for one bundled skill during
+// UpdateSkills.
+type SkillUpdateResult struct {
+	Name   string
+	Action SkillAction
+}
+
+// UpdateSkills refreshes unmodified prior bundled skills (and writes missing
+// ones) to this binary's defaults while preserving any customized skill.
+func UpdateSkills(root string) ([]SkillUpdateResult, error) {
+	results := make([]SkillUpdateResult, 0, len(bundledSkills))
+	for _, skill := range bundledSkills {
+		status, _, err := SkillState(root, skill.name)
+		if err != nil {
+			return nil, err
+		}
+		dest := filepath.Join(root, ".agents", "skills", skill.name, "SKILL.md")
+		switch status {
+		case StatusMissing:
+			if err := writeAssetFile(dest, skill.asset); err != nil {
+				return nil, err
+			}
+			results = append(results, SkillUpdateResult{Name: skill.name, Action: ActionInstalled})
+		case StatusOutdated:
+			if err := writeAssetFile(dest, skill.asset); err != nil {
+				return nil, err
+			}
+			results = append(results, SkillUpdateResult{Name: skill.name, Action: ActionUpdated})
+		case StatusCurrent:
+			results = append(results, SkillUpdateResult{Name: skill.name, Action: ActionCurrent})
+		case StatusCustomized:
+			results = append(results, SkillUpdateResult{Name: skill.name, Action: ActionPreserved})
+		}
+	}
+	return results, nil
 }
 
 func digest(b []byte) string {

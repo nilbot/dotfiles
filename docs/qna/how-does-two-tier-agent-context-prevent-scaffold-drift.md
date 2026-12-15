@@ -106,3 +106,14 @@ machine-managed, `.agents/AGENTS.md` is still human-owned, and a human editing
 the wrong one still produces the drift this answers. What has gone is the
 detection and repair: steps 1 and 3 of §4 were both built on the deleted router
 command, so what remains is a procedure with no tool behind it.
+
+## Follow-up, 2026-12-15
+
+**`agents init` moved from `.agents/AGENTS.md` + 4 stores to the `ledgerly` + `GLOSSARY.md` layout.**
+Newly initialized repositories now get `DESIGN.md`, `GLOSSARY.md`,
+`docs/AGENTS.md` (with `docs/decisions/` and `docs/traces/`), and relative
+`CLAUDE.md -> AGENTS.md` symlinks alongside each `AGENTS.md`, while `.agents/`
+holds only executable skills and machine wiring. `agents init --update-skills`
+updates unmodified older bundled skills without overwriting repository
+customizations, and `agents doctor` still accepts `.agents/AGENTS.md` on legacy
+repositories.

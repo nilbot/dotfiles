@@ -19,9 +19,9 @@ func rootCommand() *Command {
 			Run:      func(a []string, io IO) int { return runHelp(a, io.Out) },
 		},
 		{
-			Name: "init", Summary: "create .agents/, the doc stores, the bundled skills, and the wiring",
-			Usage:    "agents init [--local]",
-			Detail:   "Creates the .agents/ tree, the four documentation stores under docs/, the router pair, the bundled skills, and the harness wiring. Prints the remaining trust steps and exits 1 (advisory), because wiring is written but not yet live. --local keeps .agents/ out of the repository, and is refused inside a linked worktree where info/exclude is shared with the main checkout.",
+			Name: "init", Summary: "create .agents/, docs/, GLOSSARY.md, DESIGN.md, and wiring",
+			Usage:    "agents init [--local] [--update-skills]",
+			Detail:   "Creates the .agents/ tree, DESIGN.md, GLOSSARY.md, docs/ (AGENTS.md, decisions/, traces/), the root and subtree AGENTS.md/CLAUDE.md symlinks, the bundled skills, and the harness wiring. Prints the remaining trust steps and exits 1 (advisory), because wiring is written but not yet live. --local keeps .agents/ out of the repository, and is refused inside a linked worktree where info/exclude is shared with the main checkout. --update-skills updates unmodified older bundled skills to this binary's defaults while preserving repository customizations.",
 			Audience: []Audience{Human, Agent},
 			Run:      func(a []string, io IO) int { return runInit(a, io.Out) },
 		},
@@ -35,7 +35,7 @@ func rootCommand() *Command {
 		{
 			Name: "doctor", Summary: "report wiring, trust, and scaffold state",
 			Usage:    "agents doctor",
-			Detail:   "Reports whether a harness config still holds an entry this tool wrote and no longer answers, whether the root AGENTS.md and its CLAUDE.md symlink are intact, what the harnesses trust, and the state of the git hook chain. Observes; never changes state. Exits 1 when any check is advisory.",
+			Detail:   "Reports whether a harness config still holds an entry this tool wrote and no longer answers, whether the root AGENTS.md, CLAUDE.md symlink, documentation standard, glossary, and bundled skills are intact or outdated, what the harnesses trust, and the state of the git hook chain. Observes; never changes state. Exits 1 when any check is advisory.",
 			Audience: []Audience{Human, Agent},
 			Run:      func(a []string, io IO) int { return runDoctor(a, io.Out) },
 		},

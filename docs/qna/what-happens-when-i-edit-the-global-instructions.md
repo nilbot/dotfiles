@@ -122,3 +122,16 @@ pointer again. The examples now name `bootstrap.d/links.manifest:22`, a section
 of `global/AGENTS.md`, and `./bootstrap check`, all of which resolve inside this
 checkout, which every reader has because the symlink that delivers the file
 points into it.
+
+## Follow-up, 2026-12-15
+
+**The mechanism is unchanged; one symlink and two `doctor` checks were added.**
+`bootstrap.d/links.manifest` now manages **four** symlinks pointing at
+`global/AGENTS.md` (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`,
+`~/.dsh/AGENTS.md`, and `~/.gemini/AGENTS.md`), so Antigravity wiring is managed
+alongside the others.
+
+`agents doctor` now inspects `docs/AGENTS.md` (with fallback to legacy
+`.agents/AGENTS.md` for unmigrated repositories including this one) and checks
+for `GLOSSARY.md` on new-layout repositories, plus whether any installed
+bundled skill matches an unmodified older digest (`agents init --update-skills`).

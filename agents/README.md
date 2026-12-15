@@ -1,17 +1,17 @@
 # agents
 
-Scaffolds and maintains the repository context an AI coding agent needs: the two-tier instruction files, the documentation stores, the bundled skills, and the harness wiring that makes them visible.
+Scaffolds and maintains the repository context an AI coding agent needs: root and subtree instruction files, `DESIGN.md`, `GLOSSARY.md`, `docs/AGENTS.md`, `docs/decisions/`, `docs/traces/`, the bundled skills, and the harness wiring that makes them visible.
 
 ---
 
 ## Features
 
-- **Repository Scaffold**: `agents init` creates `.agents/` and the four documentation stores under `docs/{design,plans,journal,qna}`, each with a README explaining what belongs in it, the root `AGENTS.md` router and its `CLAUDE.md` symlink, `.agents/AGENTS.md` for repository-specific rules, the three bundled skills (`recording-what-you-learn`, `writing-for-humans`, `reviewing-with-a-team`), and the `.agents/** linguist-generated=true` rule in the repository's `.gitattributes`.
+- **Repository Scaffold**: `agents init` creates `.agents/`, `DESIGN.md`, `GLOSSARY.md`, `docs/AGENTS.md`, `docs/README.md`, `docs/decisions/` (proposed, implemented, rejected, archived), `docs/traces/` (sessions, plans, experiments), the root `AGENTS.md` router with `CLAUDE.md -> AGENTS.md` symlinks at root and beside each subtree `AGENTS.md`, the three bundled skills (`recording-what-you-learn`, `writing-for-humans`, `reviewing-with-a-team`), and the `.agents/** linguist-generated=true` rule in the repository's `.gitattributes`. With `--update-skills`, it also updates unmodified older bundled skills to the binary's defaults while preserving repository customizations.
 - **Harness Wiring**: Makes `.agents/skills/` visible where each harness looks for it — a relative `.claude/skills` symlink for Claude Code and a relative `.codex/skills` symlink for Codex, both pointing at `.agents/skills`. Antigravity reads `.agents/` in place and needs no symlink. The tool writes no hook entries of its own: nothing records harness lifecycle events any more.
 - **Retired-Entry Cleanup**: `agents wire` removes from `.claude/settings.json`, `.codex/hooks.json` and `.agents/hooks.json` the hook entries this tool wrote in an earlier version, and preserves every other setting in those files. A config left holding nothing is removed rather than left behind as `{}`.
 - **Repository Guardrails & Pre-Commit Secret Scanning**: `agents guard --staged` scans the staged `.agents/` blobs with `gitleaks` to catch secret leaks, blocks a staged `.agents/` path carrying a control character, and warns when one commit mixes agent context with code. Invoked automatically from the pre-commit hook.
 - **Commit Message Sanitization**: the installed `commit-msg` hook strips the Claude attribution footer and the `Co-Authored-By: Claude` trailer from the trailing trailer block, so git histories read as the author's own work. A human co-author trailer or another tool's footer is left as written.
-- **Self-Diagnostic Tooling**: `agents doctor` reports whether anything stale is left in the harness configs, what the harnesses trust, and the state of the files this tool owns. It observes; it never mutates.
+- **Self-Diagnostic Tooling**: `agents doctor` reports whether anything stale is left in the harness configs, what the harnesses trust, the state of the files this tool owns (including `docs/AGENTS.md` or legacy `.agents/AGENTS.md`, `GLOSSARY.md`, and missing or outdated bundled skills), and the git hook chain. It observes; it never mutates.
 
 ---
 
@@ -68,9 +68,7 @@ cd my-project
 agents init
 ```
 
-`init` takes one flag, `--local`, which keeps `.agents/` out of the repository.
-It is refused inside a linked worktree, where `info/exclude` is shared with the
-main checkout.
+`init` takes two flags: `--local`, which keeps `.agents/` out of the repository (refused inside a linked worktree, where `info/exclude` is shared with the main checkout), and `--update-skills`, which updates unmodified prior bundled skills while preserving repository customizations.
 
 It exits 1 (advisory) even on success, because wiring is written but not yet live — each harness has a trust step no process can perform for you, and `init` prints the list.
 
@@ -132,11 +130,12 @@ as no chain installed, not as a fault.
 | Command | What |
 |---|---|
 | `agents help` | print the listing, or one command's page |
-| `agents init` | create .agents/, the doc stores, and the wiring |
+| `agents init` | create .agents/, docs/, GLOSSARY.md, DESIGN.md, and wiring |
 | `agents wire` | remove this tool's entries from harness configs |
 | `agents doctor` | report wiring, trust, and scaffold state |
 | `agents version` | print binary version and build provenance |
 | `agents guard` | pre-commit checks (the only command that blocks) |
+| `agents githook` | run one Git hook for the chain entry that invoked it |
 <!-- END GENERATED -->
 
 `agents help` prints the listing a person reads, which leaves out `guard` and
@@ -148,6 +147,9 @@ them.
 ```bash
 # Create the agent context in a repository
 agents init
+
+# Refresh unmodified bundled skills without touching repo customizations
+agents init --update-skills
 
 # Keep .agents/ out of the repository (refused inside a linked worktree)
 agents init --local

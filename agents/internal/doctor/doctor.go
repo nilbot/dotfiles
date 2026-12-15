@@ -281,26 +281,14 @@ func commandsIn(harnessName string, cfg map[string]any) []string {
 
 var installedHookNames = []string{"pre-commit", "commit-msg", "post-merge", "post-checkout"}
 
-// checkScaffold reports the state of the three files `init` writes that make
-// the two-tier context work.
-//
-// These checks came back. They were previously computed inside the drift
-// inspection, so deleting the drift machinery took them with it -- machinery
-// whose removal had nothing to do with whether a repository still has its
-// router. The subject of each check still exists and `init` still writes and
-// repairs all three, which is what makes the check actionable.
-//
-// What is NOT restored is the content judgement the old router check made: it
-// classified the router as canonical, legacy or diverged, which required the
-// catalog of historical router texts. That catalog is gone with the layouts it
-// belonged to, and inventing a simpler version would be asserting something
-// this tool can no longer know. Presence and shape are what is checked; whether
-// the prose is still right is a human judgement.
+// checkScaffold reports the state of the root router, CLAUDE.md symlink,
+// documentation standard (or legacy .agents/AGENTS.md), and GLOSSARY.md.
 func checkScaffold(repoRoot string) []Check {
 	return []Check{
 		checkRouter(repoRoot),
 		checkSymlink(repoRoot),
 		checkDomain(repoRoot),
+		checkGlossary(repoRoot),
 	}
 }
 
@@ -363,54 +351,85 @@ func checkSymlink(repoRoot string) Check {
 	return Check{Name: name, Status: OK, Detail: "CLAUDE.md is a relative symlink to AGENTS.md"}
 }
 
-// checkDomain reports whether the repository's own rules file is there. It is a
-// Warn rather than a Fail: a repository may keep its guidance elsewhere, and
-// this tool writes a starter file rather than a required one.
+// checkDomain reports whether the repository's documentation standard or
+// legacy .agents/AGENTS.md rules file is present.
 func checkDomain(repoRoot string) Check {
 	const name = "scaffold:domain"
-	path := filepath.Join(repoRoot, ".agents", "AGENTS.md")
-	info, err := os.Stat(path)
+	docsPath := filepath.Join(repoRoot, "docs", "AGENTS.md")
+	if info, err := os.Stat(docsPath); err == nil {
+		if info.IsDir() {
+			return Check{Name: name, Status: Warn, Detail: "docs/AGENTS.md is a directory, not a file"}
+		}
+		return Check{Name: name, Status: OK, Detail: "docs/AGENTS.md documentation standard is present"}
+	} else if !os.IsNotExist(err) {
+		return Check{Name: name, Status: Warn, Detail: "docs/AGENTS.md cannot be inspected: " + err.Error()}
+	}
+
+	legacyPath := filepath.Join(repoRoot, ".agents", "AGENTS.md")
+	info, err := os.Stat(legacyPath)
 	switch {
 	case os.IsNotExist(err):
-		return Check{Name: name, Status: Warn, Detail: ".agents/AGENTS.md is missing",
-			Remedy: "run `agents init` to write the starter template, then replace its prose with this repository's own"}
+		return Check{Name: name, Status: Warn, Detail: "docs/AGENTS.md is missing",
+			Remedy: "run `agents init` to write docs/AGENTS.md"}
 	case err != nil:
 		return Check{Name: name, Status: Warn, Detail: ".agents/AGENTS.md cannot be inspected: " + err.Error()}
 	case info.IsDir():
 		return Check{Name: name, Status: Warn, Detail: ".agents/AGENTS.md is a directory, not a file"}
 	}
-	return Check{Name: name, Status: OK, Detail: ".agents/AGENTS.md domain context is present"}
+	return Check{Name: name, Status: OK, Detail: ".agents/AGENTS.md legacy domain context is present"}
+}
+
+// checkGlossary reports whether GLOSSARY.md is present on new-layout
+// repositories while staying clean on legacy repositories not yet migrated.
+func checkGlossary(repoRoot string) Check {
+	const name = "scaffold:glossary"
+	glossaryPath := filepath.Join(repoRoot, "GLOSSARY.md")
+	info, err := os.Stat(glossaryPath)
+	switch {
+	case err == nil:
+		if info.IsDir() {
+			return Check{Name: name, Status: Warn, Detail: "GLOSSARY.md is a directory, not a file"}
+		}
+		return Check{Name: name, Status: OK, Detail: "GLOSSARY.md is present"}
+	case !os.IsNotExist(err):
+		return Check{Name: name, Status: Warn, Detail: "GLOSSARY.md cannot be inspected: " + err.Error()}
+	}
+
+	if _, docsErr := os.Stat(filepath.Join(repoRoot, "docs", "AGENTS.md")); docsErr == nil {
+		return Check{Name: name, Status: Warn, Detail: "GLOSSARY.md is missing",
+			Remedy: "run `agents init` to create GLOSSARY.md"}
+	}
+	return Check{Name: name, Status: OK, Detail: "GLOSSARY.md not required on legacy layout"}
 }
 
 // checkSkills reports the state of every skill this tool installs, one check each.
 //
-// Three answers per skill, because they call for three different responses:
-// missing is a setup gap with a remedy, present is silent success, and customized
-// is reported as OK on purpose. A skill is written once and then belongs to the
-// repository -- a repository that has edited it is using the tool as intended, and
-// a report that called that a fault would teach people to ignore the report.
-// Customized is distinct from missing rather than folded into it for exactly that
-// reason: the two are one word apart and opposite in meaning.
-//
-// The names come from scaffold.BundledSkills rather than from a constant here, so
-// a skill added to the binary is reported without a second edit -- and so no
-// installed skill is invisible to the command that reports on them.
+// Missing is a setup gap, outdated (matching an unmodified prior bundled
+// digest) is a safe update candidate, customized is OK on purpose, and current
+// is OK.
 func checkSkills(repoRoot string) []Check {
 	var checks []Check
 	for _, name := range scaffold.BundledSkills() {
 		check := "scaffold:skill-" + name
-		current, found, err := scaffold.SkillCurrent(repoRoot, name)
+		status, _, err := scaffold.SkillState(repoRoot, name)
 		switch {
 		case err != nil:
 			checks = append(checks, Check{Name: check, Status: Warn, Detail: err.Error()})
-		case found == "":
+		case status == scaffold.StatusMissing:
 			checks = append(checks, Check{
 				Name:   check,
 				Status: Warn,
 				Detail: ".agents/skills/" + name + "/ is missing",
 				Remedy: "run 'agents init' to populate the bundled skill",
 			})
-		case !current:
+		case status == scaffold.StatusOutdated:
+			checks = append(checks, Check{
+				Name:   check,
+				Status: Warn,
+				Detail: ".agents/skills/" + name + "/ is an unmodified older bundled version",
+				Remedy: "run 'agents init --update-skills' to update it to this binary's default",
+			})
+		case status == scaffold.StatusCustomized:
 			checks = append(checks, Check{
 				Name:   check,
 				Status: OK,

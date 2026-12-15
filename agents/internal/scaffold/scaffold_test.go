@@ -77,23 +77,43 @@ func TestCreateBuildsLayout(t *testing.T) {
 
 	for _, rel := range []string{
 		".agents/skills",
+		"docs/decisions/proposed",
+		"docs/decisions/implemented",
+		"docs/decisions/rejected",
+		"docs/decisions/archived",
+		"docs/traces/sessions",
+		"docs/traces/plans",
+		"docs/traces/experiments",
 	} {
 		if fi, err := os.Stat(filepath.Join(root, rel)); err != nil || !fi.IsDir() {
 			t.Errorf("missing directory %s", rel)
 		}
 	}
 
-	// CLAUDE.md is a symlink pointing to AGENTS.md
-	fi, err := os.Lstat(filepath.Join(root, "CLAUDE.md"))
-	if err != nil {
-		t.Fatalf("CLAUDE.md: %v", err)
+	for _, rel := range []string{
+		"DESIGN.md", "GLOSSARY.md", "docs/README.md", "docs/AGENTS.md",
+		"docs/decisions/README.md", "docs/decisions/AGENTS.md",
+		"docs/decisions/archived/manifest.json", "docs/traces/AGENTS.md",
+	} {
+		if _, err := os.Stat(filepath.Join(root, rel)); err != nil {
+			t.Errorf("missing file %s: %v", rel, err)
+		}
 	}
-	if fi.Mode()&os.ModeSymlink == 0 {
-		t.Fatal("CLAUDE.md must be a symlink to AGENTS.md")
-	}
-	target, _ := os.Readlink(filepath.Join(root, "CLAUDE.md"))
-	if target != "AGENTS.md" {
-		t.Fatalf("CLAUDE.md -> %q, want AGENTS.md", target)
+
+	// CLAUDE.md is a relative symlink pointing to AGENTS.md at root and beside
+	// every subtree AGENTS.md.
+	for _, linkRel := range claudeSymlinks {
+		fi, err := os.Lstat(filepath.Join(root, linkRel))
+		if err != nil {
+			t.Fatalf("%s: %v", linkRel, err)
+		}
+		if fi.Mode()&os.ModeSymlink == 0 {
+			t.Fatalf("%s must be a symlink to AGENTS.md", linkRel)
+		}
+		target, _ := os.Readlink(filepath.Join(root, linkRel))
+		if target != "AGENTS.md" {
+			t.Fatalf("%s -> %q, want AGENTS.md", linkRel, target)
+		}
 	}
 
 	attrs, err := os.ReadFile(filepath.Join(root, ".gitattributes"))
@@ -448,5 +468,76 @@ func TestCreateWithoutLocalTracksAgentsDir(t *testing.T) {
 	exclude := readExclude(t, root)
 	if hasLine(exclude, "/.agents/") {
 		t.Errorf("without --local, .agents/ must stay tracked:\n%s", exclude)
+	}
+}
+
+func TestSkillStateAndUpdateSkills(t *testing.T) {
+	root := newRepo(t)
+	// First skill missing; second matches a prior digest; third is customized.
+	if len(bundledSkills) < 3 {
+		t.Fatalf("expected at least 3 bundled skills, got %d", len(bundledSkills))
+	}
+	priorSkill := bundledSkills[1]
+	customSkill := bundledSkills[2]
+
+	// Inject a synthetic prior digest for priorSkill in-memory for this test,
+	// preserving the original slice afterwards.
+	const fakePriorContent = "# old v0.9.0 bundled text\n"
+	origPriors := priorSkill.priorDigests
+	bundledSkills[1].priorDigests = append([]string{digest([]byte(fakePriorContent))}, origPriors...)
+	defer func() { bundledSkills[1].priorDigests = origPriors }()
+
+	priorPath := filepath.Join(root, ".agents", "skills", priorSkill.name, "SKILL.md")
+	if err := os.MkdirAll(filepath.Dir(priorPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(priorPath, []byte(fakePriorContent), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	customPath := filepath.Join(root, ".agents", "skills", customSkill.name, "SKILL.md")
+	if err := os.MkdirAll(filepath.Dir(customPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	const customContent = "# repo custom skill\n"
+	if err := os.WriteFile(customPath, []byte(customContent), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if st, _, err := SkillState(root, bundledSkills[0].name); err != nil || st != StatusMissing {
+		t.Fatalf("missing skill status = %v, err=%v; want StatusMissing", st, err)
+	}
+	if st, _, err := SkillState(root, priorSkill.name); err != nil || st != StatusOutdated {
+		t.Fatalf("outdated skill status = %v, err=%v; want StatusOutdated", st, err)
+	}
+	if st, _, err := SkillState(root, customSkill.name); err != nil || st != StatusCustomized {
+		t.Fatalf("customized skill status = %v, err=%v; want StatusCustomized", st, err)
+	}
+
+	results, err := UpdateSkills(root)
+	if err != nil {
+		t.Fatalf("UpdateSkills: %v", err)
+	}
+	actions := map[string]SkillAction{}
+	for _, r := range results {
+		actions[r.Name] = r.Action
+	}
+	if actions[bundledSkills[0].name] != ActionInstalled {
+		t.Errorf("missing skill action = %q, want %q", actions[bundledSkills[0].name], ActionInstalled)
+	}
+	if actions[priorSkill.name] != ActionUpdated {
+		t.Errorf("outdated skill action = %q, want %q", actions[priorSkill.name], ActionUpdated)
+	}
+	if actions[customSkill.name] != ActionPreserved {
+		t.Errorf("customized skill action = %q, want %q", actions[customSkill.name], ActionPreserved)
+	}
+
+	// Prior skill now matches embedded asset; custom skill stays untouched.
+	if st, _, err := SkillState(root, priorSkill.name); err != nil || st != StatusCurrent {
+		t.Fatalf("updated skill status = %v, err=%v; want StatusCurrent", st, err)
+	}
+	gotCustom, _ := os.ReadFile(customPath)
+	if string(gotCustom) != customContent {
+		t.Errorf("customized skill overwritten: got %q, want %q", gotCustom, customContent)
 	}
 }

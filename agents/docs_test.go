@@ -425,16 +425,34 @@ var pathSpan = regexp.MustCompile("`(\\.?[A-Za-z0-9_][A-Za-z0-9_.-]*(?:/[A-Za-z0
 // The list is written out one path at a time rather than matched by a pattern.
 // A pattern would quietly grow to cover the next real mistake, which is the one
 // thing this check exists to catch.
+//   - `docs/AGENTS.md`, `docs/README.md`, `docs/decisions/...`, `docs/traces/...`
+//     are the ledgerly-style scaffold paths written by `agents init` into
+//     initialized repositories; this repository's own docs/ migration follows
+//     separately.
 var pathsOutsideTheRepository = map[string]bool{
-	".agents/hooks.json":    true,
-	".claude/":              true,
-	".claude/settings.json": true,
-	".claude/skills":        true,
-	".codex/hooks.json":     true,
-	".codex/skills":         true,
-	"agents/vX.Y.Z":         true,
-	"info/exclude":          true,
-	"nilbot/homebrew-tap":   true,
+	".agents/hooks.json":                    true,
+	".claude/":                              true,
+	".claude/settings.json":                 true,
+	".claude/skills":                        true,
+	".codex/hooks.json":                     true,
+	".codex/skills":                         true,
+	"agents/vX.Y.Z":                         true,
+	"docs/AGENTS.md":                        true,
+	"docs/README.md":                        true,
+	"docs/decisions/":                       true,
+	"docs/decisions/README.md":              true,
+	"docs/decisions/archived/":              true,
+	"docs/decisions/archived/manifest.json": true,
+	"docs/decisions/implemented/":           true,
+	"docs/decisions/proposed/":              true,
+	"docs/decisions/rejected/":              true,
+	"docs/traces/":                          true,
+	"docs/traces/AGENTS.md":                 true,
+	"docs/traces/experiments/":              true,
+	"docs/traces/plans/":                    true,
+	"docs/traces/sessions/":                 true,
+	"info/exclude":                          true,
+	"nilbot/homebrew-tap":                   true,
 }
 
 // A living document may only name a path this repository tracks, or one that is
