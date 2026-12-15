@@ -383,6 +383,11 @@ jobs:
         run: |
           bash script/test-wire-wording.sh
           bash script/test-sync-tap.sh
+      - name: repository documentation checks pass
+        run: |
+          set -euo pipefail
+          (cd agents && go build -o "${RUNNER_TEMP}/agents" .)
+          "${RUNNER_TEMP}/agents" doccheck
 
   # Spec 2's largest known gap: no phase of it had ever run on Linux. The
   # dotfiles profile is preflight + config + verify -- no sudo, no network, no

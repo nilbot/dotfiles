@@ -12,7 +12,7 @@ tags = ["agent", "encrypted-task"]
 # yields curl-auth-header, generic-api-key, github-pat and -- note --
 # encrypted-task-blob, this repository's own rule, which this entry
 # therefore switches off HERE and nowhere else. AWS's documented
-# AKIAIOSFODNN7EXAMPLE also appears in the file but is not why this entry
+# AKIAIOSFODNN7EXAMPLE (doccheck:allow-secret) also appears in the file but is not why this entry
 # exists: gitleaks' defaults allowlist that string globally. Verified with
 # a control run against the unallowlisted config. `guard --staged` is
 # unaffected: it scans via `gitleaks stdin`, whose findings carry an empty
