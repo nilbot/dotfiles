@@ -5,7 +5,7 @@ Standing orders and repository entry points for `dotfiles`. [DESIGN.md](DESIGN.m
 ## Repository layout
 
 - `.agents/`: workflows agents execute (`skills/<name>/SKILL.md`); prose docs live in `docs/`.
-- `agents/`: the `agents` Go module (`init`, `wire`, `doctor`, `guard`, `githook`, `version`, `help`).
+- `agents/`: the `agents` Go module (`init`, `wire`, `doctor`, `doccheck`, `guard`, `githook`, `version`, `help`).
 - `bootstrap`, `bootstrap.d/`: the machine provisioner shim, Go module, `links.manifest`, and `Brewfile`.
 - `global/`: machine-global `AGENTS.md` symlinked to `~/.dsh/AGENTS.md`, `~/.gemini/AGENTS.md`, `~/.claude/CLAUDE.md`, and `~/.codex/AGENTS.md`.
 - `git/`, `fish/`, `tmux/`, `macOS/`, `starship.toml`: tracked machine configs and global Git hook installer.

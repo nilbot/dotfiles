@@ -5,7 +5,7 @@ Architecture as built. This document describes current state only: components, p
 ## Built components
 
 - **Machine provisioner (`bootstrap`, `bootstrap.d/`)**: Cross-platform Go CLI built on demand by the `bootstrap` shell shim (`plan`, `apply`, `check`, `migrate`). Reconciles machine-level symlinks and seed files from `bootstrap.d/links.manifest`, Homebrew packages from `bootstrap.d/Brewfile`, Fish login shell, and the global Git hook chain.
-- **Repository context CLI (`agents/`)**: Standalone Go module distributed via `nilbot/homebrew-tap` (`brew install nilbot/tap/agents`). Provides `init` (with `--local` and `--update-skills`), `wire` (retired-entry cleanup), `doctor`, `guard`, `githook`, `version`, and `help`.
+- **Repository context CLI (`agents/`)**: Standalone Go module distributed via `nilbot/homebrew-tap` (`brew install nilbot/tap/agents`). Provides `init` (with `--local` and `--update-skills`), `wire` (retired-entry cleanup), `doctor`, `doccheck` (`--config`, `--seal`, `--stdin`), `guard`, `githook`, `version`, and `help`.
 - **Machine-global instructions (`global/AGENTS.md`)**: Single tracked instruction file symlinked to `~/.dsh/AGENTS.md`, `~/.gemini/AGENTS.md`, `~/.claude/CLAUDE.md`, and `~/.codex/AGENTS.md` via `bootstrap.d/links.manifest`.
 - **Git config and hook chain (`git/`)**: Shared Git settings (`git/gitconfig.shared`), global attributes (`git/gitattributes`), Gitleaks allowlist (`git/gitleaks.toml`), personal hook stages (`git/hooks/`), and the ownership-checking installer (`git/install-hooks.sh`) writing `~/.config/agents/hooks.d/`.
 - **Shell and terminal config (`fish/`, `tmux/`, `macOS/`, `starship.toml`)**: Tracked configuration files reconciled by `bootstrap.d/links.manifest`.
@@ -16,6 +16,7 @@ Architecture as built. This document describes current state only: components, p
 This is the single list of Go packages in the repository; link here instead of repeating it.
 
 - `agents/`: CLI entry point (`main.go`), command declarations (`commands.go`), subcommand handlers (`cmd_*.go`), living-document and README guards (`docs_test.go`).
+- `agents/internal/doccheck/`: Documentation invariant checker (`Run`, `LoadConfig`, `Seal`, `ScanText`) enforcing decision records, relative links, `AGENTS.md` word budgets, `CLAUDE.md` symlinks, bilingual user-guide pairs, and secret/proxy scanning.
 - `agents/internal/doctor/`: Read-only diagnostics for binary alignment, harness wiring, Antigravity CLI trust, `gitleaks`, Git hook chain, global attributes, scaffold files, and bundled skill digests.
 - `agents/internal/exitcode/`: Standard CLI exit codes (`0` ok, `1` advisory, `2` block, `3` malformed, `4` skip/not applicable, `5` no record).
 - `agents/internal/githook/`: Ordered hook runner (repo hook → personal `<checkout>/git/hooks/` stages → built-in stage) and legacy symlink shim.
