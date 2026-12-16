@@ -27,6 +27,12 @@ link    global/AGENTS.md                  .claude/CLAUDE.md                 *
 link    global/AGENTS.md                  .codex/AGENTS.md                  *
 link    global/AGENTS.md                  .dsh/AGENTS.md                    *
 link    global/AGENTS.md                  .gemini/AGENTS.md                 *
+# Three personal craft skills shared globally by Antigravity and DSH via ~/.agents/skills/.
+# Individual skill directories are linked (never the parent directory) so harnesses can
+# install their own skills beside them without writing into this checkout.
+link    global/skills/recording-what-you-learn  .agents/skills/recording-what-you-learn  *
+link    global/skills/writing-for-humans        .agents/skills/writing-for-humans        *
+link    global/skills/reviewing-with-a-team     .agents/skills/reviewing-with-a-team     *
 link    git/gitignore_global              .gitignore                        *
 link    macOS/ghostty                     .config/ghostty                   darwin
 link    macOS/alacritty/alacritty.toml    .config/alacritty/alacritty.toml  darwin
