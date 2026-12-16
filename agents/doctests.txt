@@ -11,7 +11,7 @@
 # What belongs here. Tests that assert prose and contracts rather than one
 # package's internal behaviour: the command tree and its help text, the flags
 # each handler registers, the generated README block, the living documents that
-# name commands, and the text of the skill this tool installs. Package-level
+# name commands, and the global skills wired in links.manifest. Package-level
 # behaviour belongs in the ordinary `test` job, which runs everything.
 #
 # One name per line, comments with `#`. Every name must exist: the job fails,
@@ -49,10 +49,8 @@ TestLivingDocumentsNameNoDeletedCommand
 # contain. Same family, same reason to be on this list.
 TestLivingDocumentsNameOnlyResolvablePaths
 
-# --- the skill this tool installs ---
-TestInstalledSkillMatchesTheBinary
-TestInstalledSkillNamesNoDeletedCommand
-TestDotfilesSkillsMatchEmbeddedAssets
+# --- the global skills managed by links.manifest ---
+TestGlobalSkillsAreWiredInLinksManifest
 
 # --- the check command's contract, which the README documents ---
 TestDoctorCommandExitContract

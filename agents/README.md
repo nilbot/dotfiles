@@ -1,17 +1,17 @@
 # agents
 
-Scaffolds and maintains the repository context an AI coding agent needs: root and subtree instruction files, `DESIGN.md`, `GLOSSARY.md`, `docs/AGENTS.md`, `docs/decisions/`, `docs/traces/`, the bundled skills, and the harness wiring that makes them visible.
+Scaffolds and maintains the repository context an AI coding agent needs: root and subtree instruction files, `DESIGN.md`, `GLOSSARY.md`, `docs/AGENTS.md`, `docs/decisions/`, `docs/traces/`, repository-local `.agents/skills/`, and the harness wiring that makes them visible.
 
 ---
 
 ## Features
 
-- **Repository Scaffold**: `agents init` creates `.agents/`, `DESIGN.md`, `GLOSSARY.md`, `docs/AGENTS.md`, `docs/README.md`, `docs/decisions/` (proposed, implemented, rejected, archived), `docs/traces/` (sessions, plans, experiments), the root `AGENTS.md` router with `CLAUDE.md -> AGENTS.md` symlinks at root and beside each subtree `AGENTS.md`, the three bundled skills (`recording-what-you-learn`, `writing-for-humans`, `reviewing-with-a-team`), and the `.agents/** linguist-generated=true` rule in the repository's `.gitattributes`. With `--update-skills`, it also updates unmodified older bundled skills to the binary's defaults while preserving repository customizations.
+- **Repository Scaffold**: `agents init` creates `.agents/skills/`, `DESIGN.md`, `GLOSSARY.md`, `docs/AGENTS.md`, `docs/README.md`, `docs/decisions/` (proposed, implemented, rejected, archived), `docs/traces/` (sessions, plans, experiments), the root `AGENTS.md` router with `CLAUDE.md -> AGENTS.md` symlinks at root and beside each subtree `AGENTS.md`, and the `.agents/** linguist-generated=true` rule in the repository's `.gitattributes`. Personal craft skills (`recording-what-you-learn`, `writing-for-humans`, `reviewing-with-a-team`) live globally under `global/skills/` rather than being copied per repo.
 - **Harness Wiring**: Makes `.agents/skills/` visible where each harness looks for it — a relative `.claude/skills` symlink for Claude Code and a relative `.codex/skills` symlink for Codex, both pointing at `.agents/skills`. Antigravity reads `.agents/` in place and needs no symlink. The tool writes no hook entries of its own: nothing records harness lifecycle events any more.
 - **Retired-Entry Cleanup**: `agents wire` removes from `.claude/settings.json`, `.codex/hooks.json` and `.agents/hooks.json` the hook entries this tool wrote in an earlier version, and preserves every other setting in those files. A config left holding nothing is removed rather than left behind as `{}`.
 - **Repository Guardrails & Pre-Commit Secret Scanning**: `agents guard --staged` scans the staged `.agents/` blobs with `gitleaks` to catch secret leaks, blocks a staged `.agents/` path carrying a control character, and warns when one commit mixes agent context with code. Invoked automatically from the pre-commit hook.
 - **Commit Message Sanitization**: the installed `commit-msg` hook strips the Claude attribution footer and the `Co-Authored-By: Claude` trailer from the trailing trailer block, so git histories read as the author's own work. A human co-author trailer or another tool's footer is left as written.
-- **Self-Diagnostic Tooling**: `agents doctor` reports whether anything stale is left in the harness configs, what the harnesses trust, the state of the files this tool owns (including `docs/AGENTS.md` or legacy `.agents/AGENTS.md`, `GLOSSARY.md`, and missing or outdated bundled skills), and the git hook chain. It observes; it never mutates.
+- **Self-Diagnostic Tooling**: `agents doctor` reports whether anything stale is left in the harness configs, what the harnesses trust, the state of the files this tool owns (including `docs/AGENTS.md` or legacy `.agents/AGENTS.md`, and `GLOSSARY.md`), and the git hook chain. It observes; it never mutates.
 - **Documentation Invariants**: `agents doccheck` checks git-listed files for decision-record rules (paths, headers, required sections, and sealed `docs/decisions/archived/` checksums via `--seal`), relative Markdown links, `AGENTS.md` word budgets, sibling `CLAUDE.md -> AGENTS.md` symlinks, bilingual user-guide pairs when localized guides exist, and accidental secret or private proxy leaks (`--stdin` scans arbitrary piped text). Reads `.agents/doccheck.json` when present (or `--config`), and defaults cleanly with zero configuration.
 
 ---
@@ -69,7 +69,7 @@ cd my-project
 agents init
 ```
 
-`init` takes two flags: `--local`, which keeps `.agents/` out of the repository (refused inside a linked worktree, where `info/exclude` is shared with the main checkout), and `--update-skills`, which updates unmodified prior bundled skills while preserving repository customizations.
+`init` takes one flag: `--local`, which keeps `.agents/` out of the repository (refused inside a linked worktree, where `info/exclude` is shared with the main checkout).
 
 It exits 1 (advisory) even on success, because wiring is written but not yet live — each harness has a trust step no process can perform for you, and `init` prints the list.
 
@@ -150,9 +150,6 @@ them.
 # Create the agent context in a repository
 agents init
 
-# Refresh unmodified bundled skills without touching repo customizations
-agents init --update-skills
-
 # Keep .agents/ out of the repository (refused inside a linked worktree)
 agents init --local
 
@@ -213,7 +210,7 @@ entries and leaves every other setting alone. `agents doctor` reports them as
 
 Repositories scaffolded by earlier versions (with `.agents/AGENTS.md` and `docs/{design,plans,journal,qna}`) keep passing `agents doctor` without changes. To move an existing repository onto the current layout:
 
-1. Run `agents init --update-skills` to add `DESIGN.md`, `GLOSSARY.md`, `docs/AGENTS.md`, `docs/decisions/`, `docs/traces/`, and subtree `CLAUDE.md` symlinks while updating unmodified bundled skills without touching customized ones.
+1. Run `agents init` to add `DESIGN.md`, `GLOSSARY.md`, `docs/AGENTS.md`, `docs/decisions/`, `docs/traces/`, and subtree `CLAUDE.md` symlinks (personal craft skills now live globally under `global/skills/`, so per-repo `.agents/skills/` copies of `recording-what-you-learn`, `writing-for-humans`, and `reviewing-with-a-team` can be removed).
 2. Fold live rules from `.agents/AGENTS.md` into root `AGENTS.md` or `docs/AGENTS.md`, then remove `.agents/AGENTS.md`.
 3. Move active specs/designs into `docs/decisions/implemented/` or `docs/decisions/proposed/` (under `<class>/`, such as `architecture/` or `process/`) and plans/sessions into `docs/traces/plans/` or `docs/traces/sessions/`, repairing relative links and retiring empty legacy folders.
 4. Run `agents doctor` and confirm `scaffold:domain` reports `docs/AGENTS.md` and `scaffold:glossary` reports `GLOSSARY.md is present`.

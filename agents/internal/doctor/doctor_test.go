@@ -3,13 +3,11 @@ package doctor
 import (
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/nilbot/dotfiles/agents/internal/harness"
-	"github.com/nilbot/dotfiles/agents/internal/scaffold"
 )
 
 // These tests replace the ones that exercised the trace store, the layout
@@ -88,67 +86,6 @@ func TestWiringFailsOnMalformedConfig(t *testing.T) {
 	if got := checkWiring(a, root); got.Status != Fail {
 		t.Errorf("malformed config = %q, want %q: %s", got.Status, Fail, got.Detail)
 	}
-}
-
-// A skill is written once and then belongs to the repository: a local edit is the
-// tool being used as intended, so it must be reported without a warning. Only a
-// missing skill is a gap.
-//
-// Every bundled skill gets its own check, so this asserts the set rather than one
-// name: a skill the report cannot see is a skill nobody notices is missing.
-func TestSkillsReportsMissingCustomizedAndPresent(t *testing.T) {
-	names := scaffold.BundledSkills()
-	if len(names) < 2 {
-		t.Fatalf("only %d bundled skills; this test would prove little", len(names))
-	}
-
-	t.Run("missing", func(t *testing.T) {
-		got := checkSkills(t.TempDir())
-		if len(got) != len(names) {
-			t.Fatalf("missing skills = %d checks, want one per bundled skill (%d)", len(got), len(names))
-		}
-		for _, c := range got {
-			if c.Status != Warn {
-				t.Errorf("%s = %v, want Warn", c.Name, c.Status)
-			}
-			if c.Remedy == "" {
-				t.Errorf("%s needs a remedy", c.Name)
-			}
-		}
-	})
-
-	t.Run("outdated", func(t *testing.T) {
-		v090Bytes, err := exec.Command("git", "-C", filepath.Join("..", "..", ".."), "show", "v0.9.0:agents/internal/scaffold/assets/skills/writing-for-humans/SKILL.md").Output()
-		if err != nil {
-			t.Skipf("v0.9.0 tag not reachable: %v", err)
-		}
-		root := t.TempDir()
-		writeJSON(t, filepath.Join(root, ".agents", "skills", "writing-for-humans", "SKILL.md"), string(v090Bytes))
-		got := findCheck(t, checkSkills(root), "scaffold:skill-writing-for-humans")
-		if got.Status != Warn {
-			t.Fatalf("outdated skill = %q (%s), want Warn", got.Status, got.Detail)
-		}
-		if !strings.Contains(got.Remedy, "agents init --update-skills") {
-			t.Errorf("remedy = %q, want it to name `agents init --update-skills`", got.Remedy)
-		}
-	})
-
-	t.Run("customized", func(t *testing.T) {
-		root := t.TempDir()
-		edited := names[0]
-		writeJSON(t, filepath.Join(root, ".agents", "skills", edited, "SKILL.md"), "# my own version\n")
-		for _, c := range checkSkills(root) {
-			if c.Name == "scaffold:skill-"+edited {
-				if c.Status != OK {
-					t.Errorf("%s = %v, want OK; a repository's own edits are not a fault", c.Name, c.Status)
-				}
-				continue
-			}
-			if c.Status != Warn {
-				t.Errorf("%s = %v, want Warn for a skill that was never installed", c.Name, c.Status)
-			}
-		}
-	})
 }
 
 func TestCheckDomainAndGlossary(t *testing.T) {

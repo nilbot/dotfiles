@@ -85,9 +85,9 @@ The design that established this was deleted 2026-10-12.
 
 Repositories initialized by `agents init` follow a **ledgerly-style layout** with a root `GLOSSARY.md` and `DESIGN.md`:
 - **Root entry points**: `AGENTS.md` (with `CLAUDE.md -> AGENTS.md` symlink), `DESIGN.md` (architecture as built), and `GLOSSARY.md` (canonical domain terms and `_Avoid_` synonyms, zero implementation details).
-- **Shared docs & workflows**: `docs/AGENTS.md` (one home per fact, writing rules, budgets), `docs/decisions/` (proposed, implemented, rejected, archived), `docs/traces/` (sessions, plans, experiments), and three bundled skills (`recording-what-you-learn`, `writing-for-humans`, `reviewing-with-a-team`) in `.agents/skills/` (kept fresh via `agents init --update-skills` without touching repo customizations).
+- **Shared docs & workflows**: `docs/AGENTS.md` (one home per fact, writing rules, budgets), `docs/decisions/` (proposed, implemented, rejected, archived), `docs/traces/` (sessions, plans, experiments), and `.agents/skills/` for repository-specific workflow skills (user craft skills — `recording-what-you-learn`, `writing-for-humans`, and `reviewing-with-a-team` — live in `global/skills/` and are symlinked globally into `~/.agents/skills/` via `bootstrap.d/links.manifest`).
 
-`agents help <command>` explains any command in full, and `agents help` omits `githook`, which only a chain entry invokes. Recording, document structure, and fresh-context review rules live in `.agents/skills/recording-what-you-learn/`, `.agents/skills/writing-for-humans/`, and `.agents/skills/reviewing-with-a-team/`.
+`agents help <command>` explains any command in full, and `agents help` omits `githook`, which only a chain entry invokes. Recording, document structure, and fresh-context review skills live in `global/skills/recording-what-you-learn/`, `global/skills/writing-for-humans/`, and `global/skills/reviewing-with-a-team/`.
 
 The prose here is hand-written because knowing *when* to reach for a command is
 judgment. Only the table between the markers is derived, and it comes from the
@@ -123,9 +123,9 @@ Direct pushes to `master` are prohibited by GitHub Rulesets; changes land on fea
 |---|---|
 | `bootstrap`, `bootstrap.d/` | the provisioner: shim, phases, `links.manifest`, `Brewfile` |
 | `agents/` | the `agents` binary — repository scaffold, harness wiring, documentation checks, the git hook dispatcher, and the pre-commit guard |
-| `global/` | `global/AGENTS.md`, symlinked to `~/.dsh/AGENTS.md`, `~/.gemini/AGENTS.md`, `~/.claude/CLAUDE.md`, and `~/.codex/AGENTS.md` |
+| `global/` | `global/AGENTS.md` and `global/skills/`, symlinked to `~/.dsh/AGENTS.md`, `~/.gemini/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, and `~/.agents/skills/` |
 | `AGENTS.md`, `CLAUDE.md`, `DESIGN.md`, `GLOSSARY.md` | repository standing orders and compatibility symlink, architecture as built, and canonical domain glossary |
-| `.agents/` | executable workflows bundled for coding agents (`.agents/skills/`) |
+| `.agents/` | repository-specific agent configuration (`.agents/doccheck.json` and `.agents/skills/` for repo-specific workflows) |
 | `fish/`, `tmux/`, `macOS/`, `starship.toml` | tracked configuration, reconciled by `bootstrap.d/links.manifest` |
 | `git/` | partly the manifest's (`gitignore_global`, the local template) and partly `install-hooks.sh`'s: `~/.gitattributes` and `core.hooksPath` are the installer's, not the manifest's |
 | `script/`, `template/` | release packaging and Homebrew tap-sync scripts, plus the reusable CI verification gate template (`template/ci/`) |

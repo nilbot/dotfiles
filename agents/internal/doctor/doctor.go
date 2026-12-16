@@ -13,7 +13,6 @@ import (
 	"github.com/nilbot/dotfiles/agents/internal/harness"
 	"github.com/nilbot/dotfiles/agents/internal/repo"
 	"github.com/nilbot/dotfiles/agents/internal/safeio"
-	"github.com/nilbot/dotfiles/agents/internal/scaffold"
 )
 
 const (
@@ -125,7 +124,6 @@ func RunWithDeps(repoRoot, binary string, deps Dependencies) ([]Check, error) {
 	checks = append(checks, chainChecks(repoRoot, binary, deps)...)
 	checks = append(checks, checkAttributesGlobal(repoRoot, deps))
 	checks = append(checks, checkScaffold(repoRoot)...)
-	checks = append(checks, checkSkills(repoRoot)...)
 	return checks, nil
 }
 
@@ -400,50 +398,6 @@ func checkGlossary(repoRoot string) Check {
 			Remedy: "run `agents init` to create GLOSSARY.md"}
 	}
 	return Check{Name: name, Status: OK, Detail: "GLOSSARY.md not required on legacy layout"}
-}
-
-// checkSkills reports the state of every skill this tool installs, one check each.
-//
-// Missing is a setup gap, outdated (matching an unmodified prior bundled
-// digest) is a safe update candidate, customized is OK on purpose, and current
-// is OK.
-func checkSkills(repoRoot string) []Check {
-	var checks []Check
-	for _, name := range scaffold.BundledSkills() {
-		check := "scaffold:skill-" + name
-		status, _, err := scaffold.SkillState(repoRoot, name)
-		switch {
-		case err != nil:
-			checks = append(checks, Check{Name: check, Status: Warn, Detail: err.Error()})
-		case status == scaffold.StatusMissing:
-			checks = append(checks, Check{
-				Name:   check,
-				Status: Warn,
-				Detail: ".agents/skills/" + name + "/ is missing",
-				Remedy: "run 'agents init' to populate the bundled skill",
-			})
-		case status == scaffold.StatusOutdated:
-			checks = append(checks, Check{
-				Name:   check,
-				Status: Warn,
-				Detail: ".agents/skills/" + name + "/ is an unmodified older bundled version",
-				Remedy: "run 'agents init --update-skills' to update it to this binary's default",
-			})
-		case status == scaffold.StatusCustomized:
-			checks = append(checks, Check{
-				Name:   check,
-				Status: OK,
-				Detail: ".agents/skills/" + name + "/ carries repository customizations",
-			})
-		default:
-			checks = append(checks, Check{
-				Name:   check,
-				Status: OK,
-				Detail: ".agents/skills/" + name + "/ is present",
-			})
-		}
-	}
-	return checks
 }
 
 func checkAntigravityTrust(configPath, repoRoot string) Check {

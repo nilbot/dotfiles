@@ -15,8 +15,7 @@ import (
 
 // runInit scaffolds a repository: .agents/skills/, DESIGN.md, GLOSSARY.md,
 // docs/ (documentation standard, decision records, and traces), AGENTS.md and
-// CLAUDE.md symlinks, and harness wiring. With --update-skills, it also
-// updates unmodified prior bundled skills while keeping repository customizations.
+// CLAUDE.md symlinks, and harness wiring.
 //
 // It takes one flag. There is no layout to choose: this tool writes the fixed
 // set of stores under docs/ and nothing else, so an invocation cannot describe
@@ -32,7 +31,6 @@ func runInit(args []string, stdout io.Writer) int {
 	fs := flag.NewFlagSet("init", flag.ContinueOnError)
 	fs.SetOutput(stdout)
 	local := fs.Bool("local", false, "keep .agents/ out of the repository")
-	updateSkills := fs.Bool("update-skills", false, "update unmodified bundled skills to this binary's defaults")
 	if err := fs.Parse(args); err != nil {
 		return exitcode.Malformed
 	}
@@ -53,22 +51,6 @@ func runInit(args []string, stdout io.Writer) int {
 		return exitcode.NoRecord
 	}
 	fmt.Fprintf(stdout, "initialized %s\n", repo.AgentsDir(rc.Root))
-
-	if *updateSkills {
-		results, err := scaffold.UpdateSkills(rc.Root)
-		if err != nil {
-			fmt.Fprintf(stdout, "agents init: updating skills: %v\n", err)
-			return exitcode.NoRecord
-		}
-		for _, r := range results {
-			switch r.Action {
-			case scaffold.ActionUpdated:
-				fmt.Fprintf(stdout, "skill %s: updated to this binary's default\n", r.Name)
-			case scaffold.ActionPreserved:
-				fmt.Fprintf(stdout, "skill %s: preserved repository customizations (remove .agents/skills/%s/SKILL.md and re-run to reset)\n", r.Name, r.Name)
-			}
-		}
-	}
 
 	if code := wireAll(rc.Root, stdout); code != exitcode.OK {
 		return code

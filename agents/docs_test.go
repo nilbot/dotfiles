@@ -9,8 +9,6 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-
-	"github.com/nilbot/dotfiles/agents/internal/scaffold"
 )
 
 const (
@@ -104,7 +102,7 @@ func livingDocuments(t *testing.T, root string) []string {
 	// fails rather than passing in silence, which is the same rule the comment
 	// above applies to targets -- and the reason git/README.md is listed here: it
 	// states the install and upgrade rule, and nothing was watching it.
-	targets = append(targets, walkMarkdownFiles(t, root, filepath.Join(".agents", "skills"))...)
+	targets = append(targets, walkMarkdownFiles(t, root, filepath.Join("global", "skills"))...)
 	return targets
 }
 
@@ -177,99 +175,59 @@ func TestLivingDocumentsNameOnlyRealCommands(t *testing.T) {
 	}
 }
 
-// A command an agent may invoke must appear in the fleet-wide guidance, or a
-// harness never learns to reach for it.
-//
-// Spec 7 measured this exact shape: the instruction said HOW to write a handoff
-// and never THAT one should, and twenty sessions produced none. A generated
-// reference answers "what is this command"; only the skill answers "which
-// command is this situation", and that is judgment, so it cannot be generated
-// -- which is precisely why it needs a check that it stayed complete.
-// TestInstalledSkillMatchesTheBinary guards the one skill this tool installs.
-//
-// The skill is written once and then belongs to the repository, so `doctor`
-// reports a divergence as OK rather than as a fault. What must not drift is the
-// text the binary *installs*: a repository initialized by this build has to get
-// the bytes this build carries, or `doctor` on a freshly initialized repository
-// would immediately report customizations nobody made.
-func TestInstalledSkillMatchesTheBinary(t *testing.T) {
-	root := newRepo(t)
-	if err := scaffold.Create(root, false); err != nil {
-		t.Fatal(err)
-	}
-	// Every bundled skill, not one named here. A skill added to the binary is
-	// installed by init, and this is the check that it arrived as written.
-	for _, name := range scaffold.BundledSkills() {
-		current, found, err := scaffold.SkillCurrent(root, name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if found == "" {
-			t.Fatalf("init did not write .agents/skills/%s/", name)
-		}
-		if !current {
-			t.Errorf("the installed skill %s is not the text this binary carries (digest %s)", name, found)
-		}
-	}
-}
-
-// TestDotfilesSkillsMatchEmbeddedAssets ensures this checkout's own
-// .agents/skills/ stays byte-identical to the defaults embedded in the binary.
-func TestDotfilesSkillsMatchEmbeddedAssets(t *testing.T) {
+// TestGlobalSkillsAreWiredInLinksManifest ensures every craft skill under
+// global/skills/ has a per-skill link row in bootstrap.d/links.manifest so
+// Antigravity and DSH receive it under ~/.agents/skills/ without copying skills
+// into every repository, and cites no dated document of this checkout.
+func TestGlobalSkillsAreWiredInLinksManifest(t *testing.T) {
 	root := task18RepoRoot(t)
-	for _, name := range scaffold.BundledSkills() {
-		status, found, err := scaffold.SkillState(root, name)
-		if err != nil {
-			t.Fatalf("%s: %v", name, err)
-		}
-		if status != scaffold.StatusCurrent {
-			t.Errorf(".agents/skills/%s/SKILL.md status = %v (digest %s), want StatusCurrent matching embedded asset", name, status, found)
-		}
-	}
-}
-
-// TestInstalledSkillNamesNoDeletedCommand is the regression for a shipped
-// blocker: the text `init` installed told an agent to run `agents layout path`
-// and to read `.agents/layout.json`, and by the time it shipped, neither
-// existed. Every freshly initialized repository got it.
-//
-// What let that through was deleting the two tests that guarded it --
-// TestRecordingSkillNamesRolesNotDocsPaths and the frozen-v1 asset tests --
-// because they were written against the layout schemas that went away. The
-// property they protected did not go away with them, so it is restated here in
-// the terms that still apply: the text this binary installs names only commands
-// this binary has, and only paths this repository actually creates.
-func TestInstalledSkillNamesNoDeletedCommand(t *testing.T) {
-	root := newRepo(t)
-	if err := scaffold.Create(root, false); err != nil {
+	entries, err := os.ReadDir(filepath.Join(root, "global", "skills"))
+	if err != nil {
 		t.Fatal(err)
 	}
-
-	known := map[string]bool{}
-	rootCommand().Walk(func(p []string, _ *Command) { known[strings.Join(p, " ")] = true })
-
-	// Every bundled skill, because every one of them lands in a repository that
-	// will act on what it says.
-	for _, name := range scaffold.BundledSkills() {
-		path := filepath.Join(root, ".agents", "skills", name, "SKILL.md")
-		data, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatalf("init did not install the skill %s: %v", name, err)
+	var skills []string
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
 		}
-		text := string(data)
+		skillFile := filepath.Join(root, "global", "skills", e.Name(), "SKILL.md")
+		data, err := os.ReadFile(skillFile)
+		if err != nil {
+			t.Errorf("global/skills/%s missing SKILL.md: %v", e.Name(), err)
+			continue
+		}
+		if m := datedDocument.FindString(string(data)); m != "" {
+			t.Errorf("global/skills/%s/SKILL.md names %s, a dated document of this repository", e.Name(), m)
+		}
+		skills = append(skills, e.Name())
+	}
+	if len(skills) < 3 {
+		t.Fatalf("found only %d global skills; expected at least 3", len(skills))
+	}
 
-		// Every `agents <subcommand>` span in the skill must resolve against
-		// the command tree. This is the check the deleted tests performed by
-		// hand for one text; doing it from the tree means it cannot go stale
-		// when a command is removed.
-		for _, span := range agentSpanPattern.FindAllStringSubmatch(text, -1) {
-			if !known[span[1]] {
-				t.Errorf("the installed skill %s names `agents %s`, which is not a command in this tree", name, span[1])
+	manifestData, err := os.ReadFile(filepath.Join(root, "bootstrap.d", "links.manifest"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	wired := map[string]bool{}
+	for _, line := range strings.Split(string(manifestData), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) == 0 || strings.HasPrefix(fields[0], "#") {
+			continue
+		}
+		if len(fields) >= 3 && (fields[2] == ".agents/skills" || fields[2] == ".agents/skills/") {
+			t.Errorf("bootstrap.d/links.manifest links parent directory %s instead of per-skill subdirectories", fields[2])
+		}
+		if len(fields) == 4 && fields[0] == "link" && strings.HasPrefix(fields[1], "global/skills/") && fields[3] == "*" {
+			name := strings.TrimPrefix(fields[1], "global/skills/")
+			if fields[2] == ".agents/skills/"+name {
+				wired[name] = true
 			}
 		}
-		// And it must not name a manifest this tool no longer writes.
-		if strings.Contains(text, "layout.json") {
-			t.Errorf("the installed skill %s tells the reader to consult .agents/layout.json, which this tool no longer writes", name)
+	}
+	for _, name := range skills {
+		if !wired[name] {
+			t.Errorf("global/skills/%s has no `link global/skills/%s .agents/skills/%s *` row in bootstrap.d/links.manifest", name, name, name)
 		}
 	}
 }
@@ -327,10 +285,6 @@ func TestBundledAssetsCiteNoDatedDocument(t *testing.T) {
 		t.Fatalf("walked %d asset files; this check would prove little", checked)
 	}
 }
-
-// agentSpanPattern captures the command path in a backticked `agents ...` span,
-// stopping at a flag, a quote, or a closing backtick.
-var agentSpanPattern = regexp.MustCompile("`agents ([a-z][a-z0-9 -]*[a-z0-9])")
 
 // A living document may not name a command the tool no longer has, unless it
 // says the command is gone.

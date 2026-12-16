@@ -131,3 +131,13 @@ installed bundled skill's SHA-256 against embedded `priorDigests` (such as the
 preserving any repository customization untouched. `agents doctor` reports
 unmodified older skills as `warn` with `agents init --update-skills` as the
 remedy.
+
+## Follow-up, 2026-12-16
+
+**Per-repo skill bundling and `--update-skills` were removed (`v0.12.0`).**
+The three operator craft skills (`recording-what-you-learn`, `writing-for-humans`,
+and `reviewing-with-a-team`) moved to `global/skills/`, symlinked per skill into
+`~/.agents/skills/` via `bootstrap.d/links.manifest` for Antigravity and DSH.
+`agents init` now creates `.agents/skills/.gitkeep` for repository-specific
+skills only, without `priorDigests`, `--update-skills`, or `scaffold:skill-*`
+checks in `agents doctor`. See [the 2026-12-16 simplification](../decisions/implemented/simplification/2026-12-16-global-craft-skills.md).

@@ -1,14 +1,10 @@
 // Package scaffold creates the tracked .agents/, docs/, DESIGN.md, and
-// GLOSSARY.md layout in a repository along with AGENTS.md/CLAUDE.md symlinks
-// and bundled skill update helpers.
+// GLOSSARY.md layout in a repository along with AGENTS.md/CLAUDE.md symlinks.
 package scaffold
 
 import (
-	"crypto/sha256"
 	"embed"
-	"encoding/hex"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -100,7 +96,7 @@ var dirs = []string{
 	"skills",
 }
 
-// embeddedAssets are the files Create writes (when absent) outside skills.
+// embeddedAssets are the files Create writes (when absent).
 var embeddedAssets = []struct {
 	relPath   string
 	assetPath string
@@ -142,57 +138,10 @@ var traceKeepDirs = []string{
 	"docs/traces/experiments",
 }
 
-// bundledSkill is one skill the binary carries and init installs. The name,
-// asset, and priorDigests sit together so SkillState can distinguish an
-// unmodified older bundled skill from a repository customization.
-type bundledSkill struct {
-	name         string
-	asset        string
-	priorDigests []string
-}
-
-// bundledSkills are the skills embedded in the binary and installed by init, in
-// the order init writes them.
-var bundledSkills = []bundledSkill{
-	{
-		name:  "recording-what-you-learn",
-		asset: "assets/skills/recording-what-you-learn/SKILL.md",
-		priorDigests: []string{
-			"091fe830def7c47a8e8849a1dba62cd7e9ce712f1cbc4649fdf12b4ffd3b486c", // v0.9.0
-		},
-	},
-	{
-		name:  "writing-for-humans",
-		asset: "assets/skills/writing-for-humans/SKILL.md",
-		priorDigests: []string{
-			"f39f29de33df2ddb5d92caddd97214143781db725da8a4e922bad8bd0401c8f9", // v0.9.0
-		},
-	},
-	{
-		name:  "reviewing-with-a-team",
-		asset: "assets/skills/reviewing-with-a-team/SKILL.md",
-		priorDigests: []string{
-			"3c8ec39e168a82377d63fc02fadf3d48f6cc38d2c087888aa0bb0941a8bdcee5", // v0.9.0
-		},
-	},
-}
-
-// BundledSkills returns the names init installs, in order.
-//
-// A guard iterates this rather than naming a skill, so a skill added to the list
-// above cannot be installed without also being checked.
-func BundledSkills() []string {
-	names := make([]string, 0, len(bundledSkills))
-	for _, s := range bundledSkills {
-		names = append(names, s.name)
-	}
-	return names
-}
-
 // Create scaffolds .agents/skills/, DESIGN.md, GLOSSARY.md, docs/
-// (documentation standard, decision records, and traces), root and subtree
-// AGENTS.md/CLAUDE.md symlinks, and bundled skills. It is idempotent and writes
-// nothing that already exists.
+// (documentation standard, decision records, and traces), and root and subtree
+// AGENTS.md/CLAUDE.md symlinks. It is idempotent and writes nothing that
+// already exists.
 func Create(root string, local bool) error { return CreateWithLayout(root, local) }
 
 // CreateWithLayout is retained for callers that already invoke it directly.
@@ -250,19 +199,6 @@ func CreateWithLayout(root string, local bool) error {
 		}
 	}
 
-	// The bundled skills are installed from the one text this binary carries.
-	// What the drift command did -- comparing an installed copy against the text
-	// this binary carries -- is SkillState, and `agents doctor` reports the
-	// four answers it has: missing is a gap, outdated is an unmodified prior
-	// bundled version, current is silent, and customized is OK on purpose,
-	// because the copy belongs to the repository once edited.
-	for _, skill := range bundledSkills {
-		relPath := filepath.Join(".agents", "skills", skill.name, "SKILL.md")
-		if err := writeIfAbsentFromFS(filepath.Join(root, relPath), AssetsFS, skill.asset); err != nil {
-			return err
-		}
-	}
-
 	if err := writeIfAbsent(filepath.Join(root, "AGENTS.md"), DefaultAgentsMD); err != nil {
 		return err
 	}
@@ -302,14 +238,6 @@ func writeIfAbsent(path, content string) error {
 		return nil
 	}
 	return writeFileBytes(path, []byte(content))
-}
-
-func writeAssetFile(dest, assetPath string) error {
-	content, err := AssetsFS.ReadFile(assetPath)
-	if err != nil {
-		return err
-	}
-	return writeFileBytes(dest, content)
 }
 
 func writeFileBytes(path string, content []byte) error {
@@ -370,117 +298,4 @@ func appendMissingLines(path string, want []string) error {
 	}
 	_, err = f.WriteString(b.String())
 	return err
-}
-
-// SkillStatus describes the on-disk state of one bundled skill relative to
-// the copy this binary carries and any known prior bundled releases.
-type SkillStatus int
-
-const (
-	StatusMissing SkillStatus = iota
-	StatusCurrent
-	StatusOutdated
-	StatusCustomized
-)
-
-func findBundledSkill(skillName string) (*bundledSkill, error) {
-	for i := range bundledSkills {
-		if bundledSkills[i].name == skillName {
-			return &bundledSkills[i], nil
-		}
-	}
-	return nil, fmt.Errorf("no asset for skill %q", skillName)
-}
-
-// SkillState reports whether the repository's copy of a bundled skill is
-// missing, matches the embedded text, matches an unmodified prior bundled
-// release, or carries repository customizations.
-func SkillState(root, skillName string) (SkillStatus, string, error) {
-	spec, err := findBundledSkill(skillName)
-	if err != nil {
-		return StatusMissing, "", err
-	}
-	want, err := AssetsFS.ReadFile(spec.asset)
-	if err != nil {
-		return StatusMissing, "", err
-	}
-	have, err := os.ReadFile(filepath.Join(root, ".agents", "skills", skillName, "SKILL.md"))
-	if err != nil {
-		if os.IsNotExist(err) {
-			return StatusMissing, "", nil
-		}
-		return StatusMissing, "", err
-	}
-	gotDigest := digest(have)
-	if gotDigest == digest(want) {
-		return StatusCurrent, gotDigest, nil
-	}
-	for _, prior := range spec.priorDigests {
-		if gotDigest == prior {
-			return StatusOutdated, gotDigest, nil
-		}
-	}
-	return StatusCustomized, gotDigest, nil
-}
-
-// SkillCurrent reports whether the repository's copy of a bundled skill is the
-// text this binary carries, and what the repository has instead when it is not.
-func SkillCurrent(root, skillName string) (current bool, found string, err error) {
-	status, found, err := SkillState(root, skillName)
-	if err != nil {
-		return false, "", err
-	}
-	return status == StatusCurrent, found, nil
-}
-
-// SkillAction describes what UpdateSkills did for one bundled skill.
-type SkillAction string
-
-const (
-	ActionInstalled SkillAction = "installed"
-	ActionUpdated   SkillAction = "updated"
-	ActionCurrent   SkillAction = "current"
-	ActionPreserved SkillAction = "preserved"
-)
-
-// SkillUpdateResult records the action taken for one bundled skill during
-// UpdateSkills.
-type SkillUpdateResult struct {
-	Name   string
-	Action SkillAction
-}
-
-// UpdateSkills refreshes unmodified prior bundled skills (and writes missing
-// ones) to this binary's defaults while preserving any customized skill.
-func UpdateSkills(root string) ([]SkillUpdateResult, error) {
-	results := make([]SkillUpdateResult, 0, len(bundledSkills))
-	for _, skill := range bundledSkills {
-		status, _, err := SkillState(root, skill.name)
-		if err != nil {
-			return nil, err
-		}
-		dest := filepath.Join(root, ".agents", "skills", skill.name, "SKILL.md")
-		switch status {
-		case StatusMissing:
-			if err := writeAssetFile(dest, skill.asset); err != nil {
-				return nil, err
-			}
-			results = append(results, SkillUpdateResult{Name: skill.name, Action: ActionInstalled})
-		case StatusOutdated:
-			if err := writeAssetFile(dest, skill.asset); err != nil {
-				return nil, err
-			}
-			results = append(results, SkillUpdateResult{Name: skill.name, Action: ActionUpdated})
-		case StatusCurrent:
-			results = append(results, SkillUpdateResult{Name: skill.name, Action: ActionCurrent})
-		case StatusCustomized:
-			results = append(results, SkillUpdateResult{Name: skill.name, Action: ActionPreserved})
-		}
-	}
-	return results, nil
-}
-
-func digest(b []byte) string {
-	sum := sha256.Sum256(b)
-	return hex.EncodeToString(sum[:])
 }

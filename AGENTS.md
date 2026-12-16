@@ -4,10 +4,10 @@ Standing orders and repository entry points for `dotfiles`. [DESIGN.md](DESIGN.m
 
 ## Repository layout
 
-- `.agents/`: workflows agents execute (`skills/<name>/SKILL.md`); prose docs live in `docs/`.
+- `.agents/`: repository-specific configuration and workflows (`.agents/doccheck.json` and `.agents/skills/`); prose docs live in `docs/`.
 - `agents/`: the `agents` Go module (`init`, `wire`, `doctor`, `doccheck`, `guard`, `githook`, `version`, `help`).
 - `bootstrap`, `bootstrap.d/`: the machine provisioner shim, Go module, `links.manifest`, and `Brewfile`.
-- `global/`: machine-global `AGENTS.md` symlinked to `~/.dsh/AGENTS.md`, `~/.gemini/AGENTS.md`, `~/.claude/CLAUDE.md`, and `~/.codex/AGENTS.md`.
+- `global/`: machine-global `AGENTS.md` and `global/skills/` craft skills, symlinked to `~/.dsh/AGENTS.md`, `~/.gemini/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, and `~/.agents/skills/` via `bootstrap.d/links.manifest`.
 - `git/`, `fish/`, `tmux/`, `macOS/`, `starship.toml`: tracked machine configs and global Git hook installer.
 - `script/`, `template/`: release packaging, Homebrew tap sync, and reusable CI verification template.
 - `docs/`: shared documentation ([docs/README.md](docs/README.md)); one home per fact ([docs/AGENTS.md](docs/AGENTS.md)).
