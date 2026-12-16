@@ -142,3 +142,8 @@ This repository itself has now migrated from `.agents/AGENTS.md` and `docs/desig
 to `docs/AGENTS.md`, `DESIGN.md`, `GLOSSARY.md`, and `docs/decisions/`: `agents doctor`
 now reports `docs/AGENTS.md` and `GLOSSARY.md`, and the Amendment 3 record cited
 above now lives at `../decisions/implemented/architecture/2026-08-29-two-tier-context-and-llm-migration-architecture.md`.
+
+Additionally, the three personal craft skills (`recording-what-you-learn`,
+`writing-for-humans`, and `reviewing-with-a-team`) moved out of `agents/internal/scaffold/assets/`
+to `global/skills/` (symlinked per skill into `~/.agents/skills/` via `bootstrap.d/links.manifest`),
+so editing those skills no longer requires cutting an `agents` release or running `--update-skills`.

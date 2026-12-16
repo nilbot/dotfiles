@@ -117,3 +117,11 @@ holds only executable skills and machine wiring. `agents init --update-skills`
 updates unmodified older bundled skills without overwriting repository
 customizations, and `agents doctor` still accepts `.agents/AGENTS.md` on legacy
 repositories.
+
+## Follow-up, 2026-12-16
+
+Per-repo skill bundling and `--update-skills` were retired in favor of global
+craft skills under `global/skills/`, symlinked individually into
+`~/.agents/skills/` via `bootstrap.d/links.manifest`. `agents init` now writes
+only repository templates and `.agents/skills/.gitkeep` for repo-local skills.
+See [the 2026-12-16 simplification](../decisions/implemented/simplification/2026-12-16-global-craft-skills.md).

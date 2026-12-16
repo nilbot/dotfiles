@@ -24,10 +24,6 @@ _Avoid_: hook shim, global hooks dir
 The minimal operating-system prerequisites installed on Linux before package-manager provisioning can run.
 _Avoid_: pre-brew, bootstrap prereqs
 
-**Bundled skill**:
-A default executable workflow shipped with the repository context tool and optionally refreshed when unmodified from a prior release.
-_Avoid_: built-in skill, default prompt
-
 **Decision record**:
 A durable document capturing lasting architectural or process rationale, the alternatives weighed, and the resulting consequences.
 _Avoid_: spec note, agent note, ADR

@@ -15,6 +15,13 @@ Identity & Standalone Resolution — the last superseded by
 were deleted on 2026-10-12.  
 **Reads against:** [`docs/qna/why-does-agents-init-never-update-existing-instructions.md`](../../../qna/why-does-agents-init-never-update-existing-instructions.md), [`docs/qna/how-does-two-tier-agent-context-prevent-scaffold-drift.md`](../../../qna/how-does-two-tier-agent-context-prevent-scaffold-drift.md)
 
+> **Amended 2026-12-16 — craft skills moved out of `agents` to `global/skills/`.**
+> `recording-what-you-learn`, `writing-for-humans`, and `reviewing-with-a-team` now live
+> in `global/skills/` and are symlinked per-skill into `~/.agents/skills/` by
+> `bootstrap.d/links.manifest`. `agents init` no longer embeds craft skills or `--update-skills`,
+> and `.agents/skills/` holds only repository-specific skills. See
+> [the 2026-12-16 simplification](../simplification/2026-12-16-global-craft-skills.md).
+
 > **Amended 2026-12-15 — scaffold moved to `ledgerly` + `GLOSSARY.md`, and `--update-skills` added.**
 > `agents init [--local] [--update-skills]` now scaffolds `DESIGN.md`, `GLOSSARY.md`,
 > `docs/AGENTS.md`, `docs/decisions/`, and `docs/traces/` (with relative `CLAUDE.md -> AGENTS.md`

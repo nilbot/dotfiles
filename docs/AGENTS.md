@@ -19,7 +19,7 @@ Each fact lives in exactly one home, and everywhere else links to it.
 | [docs/decisions/](decisions/README.md) | lasting rationale, specs, and trade-off debates (`Alternatives considered`) |
 | [docs/traces/](traces/AGENTS.md) | chronological evidence: sessions, plans, and experiments |
 | [docs/qna/](qna/README.md) | topic-indexed empirical answers ("what question would you ask again") |
-| [.agents/skills/](../.agents/skills/) | workflows agents execute |
+| [.agents/skills/](../.agents/skills/) | repository-specific workflows agents execute (global craft skills live in [global/skills/](../global/skills/)) |
 
 ## Docs stay in sync
 
